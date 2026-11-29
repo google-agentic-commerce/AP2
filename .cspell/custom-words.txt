@@ -35,6 +35,7 @@ davecgh
 dcql
 Dcql
 DCQL
+delenv
 deviceauth
 Dfile
 dmypy
@@ -127,11 +128,13 @@ Payoneer
 paypal
 Payplug
 pids
+pisp
 pmezard
 proguard
 Proguard
 prometheus
 protoc
+pyca
 pyflow
 pymdownx
 pypa
@@ -149,6 +152,9 @@ ropeproject
 RPCURL
 Rulebook
 screenreaders
+SECP
+sdjwt
+setenv
 setlocal
 sharedpref
 Shopcider

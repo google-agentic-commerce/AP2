@@ -132,6 +132,7 @@ proguard
 Proguard
 prometheus
 protoc
+pyca
 pyflow
 pymdownx
 pypa
@@ -149,6 +150,9 @@ ropeproject
 RPCURL
 Rulebook
 screenreaders
+SECP
+sdjwt
+setenv
 setlocal
 sharedpref
 Shopcider

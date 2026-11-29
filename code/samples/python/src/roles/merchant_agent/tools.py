@@ -29,7 +29,7 @@ import uuid
 from typing import Any
 
 from a2a.server.tasks.task_updater import TaskUpdater
-from a2a.types import DataPart, Part, Task, TextPart
+from a2a.types import Artifact, DataPart, Part, Task, TextPart
 from ap2.sdk.generated.checkout_mandate import CheckoutMandate
 from ap2.sdk.generated.payment_receipt import PaymentReceipt
 from ap2.sdk.generated.types.checkout import Checkout, Status
@@ -47,6 +47,7 @@ from common.constants import (
   CHECKOUT_MANDATE_SD_JWT_KEY,
   PAYMENT_MANDATE_SD_JWT_KEY,
   PAYMENT_RECEIPT_DATA_KEY,
+  PAYMENT_RECEIPT_JWT_DATA_KEY,
 )
 from common.payment_remote_a2a_client import PaymentRemoteA2aClient
 from cryptography import x509
@@ -304,12 +305,16 @@ async def initiate_payment(
   )
   if payment_receipts:
     payment_receipt = artifact_utils.only(payment_receipts)
+    receipt_data: dict[str, Any] = {
+        PAYMENT_RECEIPT_DATA_KEY: payment_receipt.model_dump()
+    }
+    payment_receipt_jwt = _find_data_value(
+        task.artifacts, PAYMENT_RECEIPT_JWT_DATA_KEY
+    )
+    if payment_receipt_jwt:
+      receipt_data[PAYMENT_RECEIPT_JWT_DATA_KEY] = payment_receipt_jwt
     await updater.add_artifact([
-        Part(
-            root=DataPart(
-                data={PAYMENT_RECEIPT_DATA_KEY: payment_receipt.model_dump()}
-            )
-        )
+        Part(root=DataPart(data=receipt_data))
     ])
 
   await updater.update_status(
@@ -447,6 +452,17 @@ def _verify_checkout_mandate(sdjwt: str) -> CheckoutMandate:
         verified.mandate_payload.checkout_hash,
     )
     return verified.mandate_payload
+
+
+def _find_data_value(artifacts: list[Artifact], data_key: str) -> Any:
+  """Returns the value stored under data_key in any artifact's data parts."""
+  if not artifacts:
+    return None
+  for artifact in artifacts:
+    for part in artifact.parts:
+      if hasattr(part.root, "data") and data_key in part.root.data:
+        return part.root.data[data_key]
+  return None
 
 
 def _get_payment_processor_task_id(task: Task | None) -> str | None:

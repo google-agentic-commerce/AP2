@@ -18,6 +18,7 @@ Each agent uses individual tools to handle distinct tasks throughout the
 shopping and purchasing process.
 """
 
+import json
 import logging
 import os
 import uuid
@@ -29,16 +30,21 @@ from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types import DataPart, Part, Task, TaskState, TextPart
 from ap2.sdk.generated.payment_mandate import PaymentMandate
 from ap2.sdk.generated.payment_receipt import PaymentReceipt
+from ap2.sdk.jwt_helper import create_jwt
 from ap2.sdk.mandate import MandateClient
 from ap2.sdk.utils import compute_sha256_b64url
 from common import artifact_utils, message_utils
 from common.a2a_extension_utils import EXTENSION_URI
 from common.a2a_message_builder import A2aMessageBuilder
 from common.constants import (
+  MERCHANT_PAYMENT_PROCESSOR_KEY_PATH,
+  MERCHANT_PAYMENT_PROCESSOR_PUB_PATH,
   PAYMENT_MANDATE_SD_JWT_KEY,
   PAYMENT_RECEIPT_DATA_KEY,
+  PAYMENT_RECEIPT_JWT_DATA_KEY,
 )
 from common.payment_remote_a2a_client import PaymentRemoteA2aClient
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from jwcrypto.jwk import JWK
 
@@ -47,6 +53,7 @@ _AGENT_PROVIDER_PUB_KEY_PATH = os.environ.get(
     "AGENT_PROVIDER_PUBLIC_KEY_PATH", ""
 )
 _CREDENTIALS_PROVIDER_URL = "http://localhost:8002/a2a/credentials_provider"
+_PROCESSOR_KEY_ID = "merchant-payment-processor-key-1"
 
 
 async def initiate_payment(
@@ -203,8 +210,10 @@ async def _complete_payment(
   payment_receipt = _create_payment_receipt(
       payment_mandate, payment_mandate_sdjwt
   )
+  payment_receipt_jwt = _sign_payment_receipt(payment_receipt)
   await _send_payment_receipt_to_credentials_provider(
       payment_receipt,
+      payment_receipt_jwt,
       credentials_provider,
       updater,
       debug_mode,
@@ -212,7 +221,10 @@ async def _complete_payment(
   await updater.add_artifact([
       Part(
           root=DataPart(
-              data={PAYMENT_RECEIPT_DATA_KEY: payment_receipt.model_dump()}
+              data={
+                  PAYMENT_RECEIPT_DATA_KEY: payment_receipt.model_dump(),
+                  PAYMENT_RECEIPT_JWT_DATA_KEY: payment_receipt_jwt,
+              }
           )
       )
   ])
@@ -273,8 +285,61 @@ def _create_payment_receipt(
   )
 
 
+def _get_processor_signing_key() -> JWK:
+  """Loads or generates the processor's ES256 signing key as a JWK.
+
+  Mirrors the merchant_payment_processor_mcp server: the key may be
+  supplied as a JWK through the MERCHANT_PAYMENT_PROCESSOR_SIGNING_KEY_PEM
+  environment variable; otherwise it is loaded from, or generated into,
+  MERCHANT_PAYMENT_PROCESSOR_KEY_PATH, and its public half is published
+  at MERCHANT_PAYMENT_PROCESSOR_PUB_PATH so the signed payment receipt
+  can be verified independently of the receipt itself.
+  """
+  pem = os.environ.get("MERCHANT_PAYMENT_PROCESSOR_SIGNING_KEY_PEM")
+  if pem:
+    return JWK.from_json(pem)
+  if MERCHANT_PAYMENT_PROCESSOR_KEY_PATH.exists():
+    return JWK.from_json(
+        MERCHANT_PAYMENT_PROCESSOR_KEY_PATH.read_text(encoding="utf-8")
+    )
+
+  raw_key = ec.generate_private_key(ec.SECP256R1())
+  key = JWK.from_pyca(raw_key)
+  jwk_dict = json.loads(key.export())
+  jwk_dict["kid"] = _PROCESSOR_KEY_ID
+  key = JWK.from_json(json.dumps(jwk_dict))
+
+  MERCHANT_PAYMENT_PROCESSOR_KEY_PATH.parent.mkdir(
+      parents=True, exist_ok=True
+  )
+  MERCHANT_PAYMENT_PROCESSOR_KEY_PATH.write_text(
+      key.export(), encoding="utf-8"
+  )
+  MERCHANT_PAYMENT_PROCESSOR_PUB_PATH.write_text(
+      key.export_public(), encoding="utf-8"
+  )
+  return key
+
+
+def _sign_payment_receipt(payment_receipt: PaymentReceipt) -> str:
+  """Signs a payment receipt as an ES256 JWT.
+
+  The AP2 specification requires the merchant payment processor to
+  return a signed Payment Receipt. The JWT payload is the receipt
+  itself; its header carries the processor's key id, and the verifying
+  key is the one published at MERCHANT_PAYMENT_PROCESSOR_PUB_PATH.
+  """
+  key = _get_processor_signing_key()
+  return create_jwt(
+      header={"alg": "ES256", "typ": "JWT", "kid": key.kid},
+      payload=payment_receipt.model_dump(),
+      private_key=key,
+  )
+
+
 async def _send_payment_receipt_to_credentials_provider(
     payment_receipt: PaymentReceipt,
+    payment_receipt_jwt: str,
     credentials_provider: PaymentRemoteA2aClient,
     updater: TaskUpdater,
     debug_mode: bool = False,
@@ -285,6 +350,7 @@ async def _send_payment_receipt_to_credentials_provider(
       .set_context_id(updater.context_id)
       .add_text("Here is the payment receipt. No action is required.")
       .add_data(PAYMENT_RECEIPT_DATA_KEY, payment_receipt.model_dump())
+      .add_data(PAYMENT_RECEIPT_JWT_DATA_KEY, payment_receipt_jwt)
       .add_data("debug_mode", debug_mode)
   )
   task = await credentials_provider.send_a2a_message(message_builder.build())

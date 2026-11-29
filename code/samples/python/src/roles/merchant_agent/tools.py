@@ -45,6 +45,7 @@ from common.a2a_extension_utils import EXTENSION_URI
 from common.a2a_message_builder import A2aMessageBuilder
 from common.constants import (
   CHECKOUT_MANDATE_SD_JWT_KEY,
+  MERCHANT_PUB_PATH,
   PAYMENT_MANDATE_SD_JWT_KEY,
   PAYMENT_RECEIPT_DATA_KEY,
 )
@@ -70,8 +71,9 @@ _PAYMENT_PROCESSOR_URL = (
     "http://localhost:8003/a2a/merchant_payment_processor_agent"
 )
 
-_MERCHANT_NAME = "Generic Merchant"
-_MERCHANT_ID = "merchant_1"
+_MERCHANT_NAME = os.environ.get("MERCHANT_NAME", "Generic Merchant")
+_MERCHANT_ID = os.environ.get("MERCHANT_ID", "merchant_1")
+_MERCHANT_KEY_ID = os.environ.get("MERCHANT_KEY_ID", "merchant-key-1")
 _MERCHANT_WEBSITE = "https://demo-merchant.example"
 _MERCHANT_AUD = "https://merchant.com"
 _MERCHANT_NONCE = "merchant-nonce-xyz"
@@ -93,28 +95,50 @@ def _get_merchant_signing_key() -> ec.EllipticCurvePrivateKey:
   """Gets or generates the merchant's ECC signing key.
 
   Loads the key from a PEM file if it exists, otherwise generates a new
-  SECP256R1 private key.
+  SECP256R1 private key. The key's public half is published as a JWK at
+  MERCHANT_PUB_PATH on every call, so a counterparty can obtain the key
+  that verifies this merchant's checkout JWTs independently of the
+  signed objects themselves, as the merchant_agent_mcp server does.
 
   Returns:
     The merchant's ECC private signing key.
   """
+  key = None
   if _MERCHANT_KEY_PATH and os.path.exists(_MERCHANT_KEY_PATH):
     try:
-      return load_pem_private_key(
+      key = load_pem_private_key(
           open(_MERCHANT_KEY_PATH, "rb").read(), password=None
       )
     except (OSError, ValueError, TypeError):
       logging.warning(
           "Failed to load merchant signing key from %s", _MERCHANT_KEY_PATH
       )
-  key = ec.generate_private_key(ec.SECP256R1())
-  if _MERCHANT_KEY_PATH:
-    os.makedirs(os.path.dirname(_MERCHANT_KEY_PATH) or ".", exist_ok=True)
-    with open(_MERCHANT_KEY_PATH, "wb") as f:
-      f.write(
-          key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption())
-      )
+  if key is None:
+    key = ec.generate_private_key(ec.SECP256R1())
+    if _MERCHANT_KEY_PATH:
+      os.makedirs(os.path.dirname(_MERCHANT_KEY_PATH) or ".", exist_ok=True)
+      with open(_MERCHANT_KEY_PATH, "wb") as f:
+        f.write(
+            key.private_bytes(
+                Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()
+            )
+        )
+  _publish_merchant_public_key(key)
   return key
+
+
+def _publish_merchant_public_key(
+    key: ec.EllipticCurvePrivateKey,
+) -> None:
+  """Writes the merchant's public signing key as a JWK to MERCHANT_PUB_PATH.
+
+  The JWK carries the configured key id, matching the kid header of the
+  checkout JWTs this key signs.
+  """
+  jwk_dict = json.loads(JWK.from_pyca(key.public_key()).export_public())
+  jwk_dict["kid"] = _MERCHANT_KEY_ID
+  MERCHANT_PUB_PATH.parent.mkdir(parents=True, exist_ok=True)
+  MERCHANT_PUB_PATH.write_text(json.dumps(jwk_dict), encoding="utf-8")
 
 
 def _create_jwt(
@@ -202,7 +226,7 @@ async def create_checkout(
   checkout_payload = checkout.model_dump(mode="json", exclude_none=True)
   checkout_payload["iat"] = now
   checkout_payload["exp"] = now + 3600
-  header = {"alg": "ES256", "typ": "JWT", "kid": "merchant-key-1"}
+  header = {"alg": "ES256", "typ": "JWT", "kid": _MERCHANT_KEY_ID}
   checkout_jwt = _create_jwt(header, checkout_payload, merchant_key)
   checkout_hash = _compute_sha256_b64url(checkout_jwt)
 

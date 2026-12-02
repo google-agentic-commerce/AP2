@@ -1,3 +1,5 @@
+<!-- cspell:ignore UNYX nyxsynth -->
+
 # Two-Verifier Mandate Verification & Revocation Reference (Relates to #118)
 
 To support low-latency off-chain verification alongside dynamic mandate revocation, our reference model separates verification into two independent `Verifier` instances:

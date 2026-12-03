@@ -13,10 +13,10 @@ To support low-latency off-chain verification alongside dynamic mandate revocati
    - An agent signs voucher `v1` (nonce `1`).
    - `merchantVer.VerifyVoucher(v1)` succeeds off-chain.
    - `chainVer.SettleMicroBatch([]*Voucher{v1})` settles `50_000` (`GrossUNYX`); a duplicate `SettleMicroBatch([]*Voucher{v1})` fails with `ErrNonceReplayed`.
-2. **Run B (Revoked before settlement — zero balance movement)**:
+2. **Run B (Mandate revoked before settlement)**:
    - An agent signs voucher `v2` (nonce `2`), and `merchantVer.VerifyVoucher(v2)` succeeds optimistically off-chain.
    - Before settlement, the master key signs a revocation and submits `chainVer.ApplyRevocation(rev)`.
-   - `chainVer.SettleMicroBatch([]*Voucher{v2})` rejects the batch with `ErrMandateRevoked`, resulting in zero balance movement.
+   - In the Go reference, `SettleMicroBatch` returns `ErrMandateRevoked` and no settlement result.
 
 ## Runnable Reference Test
 

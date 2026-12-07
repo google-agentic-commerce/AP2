@@ -10,7 +10,9 @@ Algorand
 androidx
 Applebot
 appname
+arjun
 ASGI
+ayushozha
 bazel
 Blackhawk
 Boku
@@ -40,9 +42,11 @@ Dfile
 dmypy
 Doku
 Dorg
+douglasborthwick
 DPAN
 Drawables
 Ebanx
+emmanuel
 emvco
 endlocal
 envoyproxy
@@ -111,6 +115,7 @@ multistep
 Mysten
 nexi
 nosetests
+Nygard
 Nuvei
 objx
 octicons
@@ -141,6 +146,7 @@ refundability
 renamesourcefileattribute
 representment
 repudiable
+retryable
 Revolut
 Riskified
 ROOTDIRS
@@ -149,6 +155,7 @@ ropeproject
 RPCURL
 Rulebook
 screenreaders
+sess
 setlocal
 sharedpref
 Shopcider
@@ -167,6 +174,7 @@ stretchr
 superfences
 Truelayer
 Trulioo
+txns
 udpa
 unmarshal
 viewmodel

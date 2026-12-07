@@ -75,6 +75,21 @@ class TripConditionType(str, Enum):
     CREDENTIAL_CHECK = 'CREDENTIAL_CHECK'
     """Static identity/credential check (e.g., wallet attestation, KYB)."""
 
+    COUNTERPARTY_COMPLIANCE = 'COUNTERPARTY_COMPLIANCE'
+    """Payee fails a compliance screen (e.g., sanctions list, frozen account).
+
+    Unlike VENDOR_TRUST, which scores how much the payer trusts a
+    counterparty, this records a regulatory determination about the
+    receiving party. A FAIL is normally NON_RETRYABLE.
+    """
+
+    REPLAY = 'REPLAY'
+    """An already-authorized request is submitted again.
+
+    A replayed request can pass every other condition because it violates
+    uniqueness rather than a threshold.
+    """
+
     CUSTOM = 'CUSTOM'
     """Implementation-specific trip condition."""
 
@@ -90,6 +105,30 @@ class TripConditionStatus(str, Enum):
 
     WARNING = 'WARNING'
     """Approaching threshold, enhanced monitoring recommended."""
+
+    INDETERMINATE = 'INDETERMINATE'
+    """Condition was checked but could not be determined.
+
+    For example, a screening provider was unavailable or returned no
+    verdict. This is distinct from PASS ("checked and clean"). Evaluators
+    SHOULD fail closed and treat it like FAIL; they MUST NOT report it as
+    PASS or invent a value.
+    """
+
+
+class RetryPolicy(str, Enum):
+    """Whether a triggered trip condition can be cleared by retrying."""
+
+    RETRYABLE = 'RETRYABLE'
+    """Transient; the same request may succeed later (e.g., provider outage)."""
+
+    RETRYABLE_AFTER_CHANGE = 'RETRYABLE_AFTER_CHANGE'
+    """May succeed after the mandate, limits, or funding change, or a human
+    approves."""
+
+    NON_RETRYABLE = 'NON_RETRYABLE'
+    """No change by the agent alters the outcome (e.g., sanctions match).
+    Agents MUST NOT retry the same request."""
 
 
 class FCBState(str, Enum):
@@ -157,7 +196,10 @@ class TripConditionResult(BaseModel):
     )
     status: TripConditionStatus = Field(
         ...,
-        description='Whether the condition passed, failed, or warned.',
+        description=(
+            'Whether the condition passed, failed, warned, or could not be '
+            'determined.'
+        ),
     )
     threshold: float | None = Field(
         None,
@@ -174,6 +216,24 @@ class TripConditionResult(BaseModel):
     suggestion: str | None = Field(
         None,
         description='Suggested action or resolution.',
+    )
+    retry_policy: RetryPolicy | None = Field(
+        None,
+        description='Whether retrying can clear this result, if triggered.',
+    )
+    observed_at: str | None = Field(
+        None,
+        description=(
+            'When the underlying evidence was observed (e.g., sanctions list '
+            'version time), ISO 8601 format.'
+        ),
+    )
+    expires_at: str | None = Field(
+        None,
+        description=(
+            'When this result stops being valid and must be re-evaluated, '
+            'ISO 8601 format.'
+        ),
     )
 
 
@@ -246,7 +306,8 @@ class FCBEvaluation(BaseModel):
     trips_triggered: int = Field(
         ...,
         description=(
-            'Number of trip conditions that triggered (FAIL or WARNING).'
+            'Number of trip conditions that triggered (FAIL, WARNING, or '
+            'INDETERMINATE).'
         ),
     )
     trip_results: list[TripConditionResult] = Field(

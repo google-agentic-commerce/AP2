@@ -31,6 +31,8 @@ func TestTripConditionTypes(t *testing.T) {
 		TripConditionDeviation,
 		TripConditionVendorTrust,
 		TripConditionCredentialCheck,
+		TripConditionCounterpartyCompliance,
+		TripConditionReplay,
 		TripConditionCustom,
 	}
 
@@ -49,6 +51,89 @@ func TestTripConditionTypes(t *testing.T) {
 	}
 	if TripConditionCredentialCheck != "CREDENTIAL_CHECK" {
 		t.Errorf("Expected CREDENTIAL_CHECK, got %s", TripConditionCredentialCheck)
+	}
+	if TripConditionCounterpartyCompliance != "COUNTERPARTY_COMPLIANCE" {
+		t.Errorf("Expected COUNTERPARTY_COMPLIANCE, got %s", TripConditionCounterpartyCompliance)
+	}
+	if TripConditionReplay != "REPLAY" {
+		t.Errorf("Expected REPLAY, got %s", TripConditionReplay)
+	}
+}
+
+func TestRetryPolicies(t *testing.T) {
+	cases := []struct {
+		policy   RetryPolicy
+		expected string
+	}{
+		{RetryPolicyRetryable, "RETRYABLE"},
+		{RetryPolicyRetryableAfterChange, "RETRYABLE_AFTER_CHANGE"},
+		{RetryPolicyNonRetryable, "NON_RETRYABLE"},
+	}
+	for _, tc := range cases {
+		if string(tc.policy) != tc.expected {
+			t.Errorf("Expected %s, got %s", tc.expected, tc.policy)
+		}
+	}
+}
+
+func TestIndeterminateFailsClosed(t *testing.T) {
+	eval := NewFCBEvaluation(FCBStateClosed)
+	retry := RetryPolicyRetryable
+	eval.AddTripResult(TripConditionResult{
+		ConditionType: TripConditionCounterpartyCompliance,
+		Status:        TripConditionStatusIndeterminate,
+		RetryPolicy:   &retry,
+	})
+
+	if eval.TripsTriggered != 1 {
+		t.Errorf("Expected INDETERMINATE to count as triggered, got %d", eval.TripsTriggered)
+	}
+	if !eval.HasTripped() {
+		t.Error("Expected HasTripped to be true for INDETERMINATE (fail closed)")
+	}
+}
+
+func TestCounterpartyComplianceJSON(t *testing.T) {
+	retry := RetryPolicyNonRetryable
+	observed := "2026-12-01T00:00:00Z"
+	expires := "2026-12-02T00:00:00Z"
+	result := TripConditionResult{
+		ConditionType: TripConditionCounterpartyCompliance,
+		Status:        TripConditionStatusFail,
+		RetryPolicy:   &retry,
+		ObservedAt:    &observed,
+		ExpiresAt:     &expires,
+	}
+
+	data, err := json.Marshal(result)
+	if err != nil {
+		t.Fatalf("Failed to marshal: %v", err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatalf("Failed to unmarshal: %v", err)
+	}
+	want := map[string]string{
+		"condition_type": "COUNTERPARTY_COMPLIANCE",
+		"status":         "FAIL",
+		"retry_policy":   "NON_RETRYABLE",
+		"observed_at":    observed,
+		"expires_at":     expires,
+	}
+	for k, v := range want {
+		if raw[k] != v {
+			t.Errorf("%s: expected %q, got %v", k, v, raw[k])
+		}
+	}
+
+	// Optional fields are omitted when unset.
+	data, _ = json.Marshal(TripConditionResult{ConditionType: TripConditionReplay, Status: TripConditionStatusPass})
+	raw = map[string]any{}
+	_ = json.Unmarshal(data, &raw)
+	for _, k := range []string{"retry_policy", "observed_at", "expires_at"} {
+		if _, ok := raw[k]; ok {
+			t.Errorf("Expected %s to be omitted when unset", k)
+		}
 	}
 }
 

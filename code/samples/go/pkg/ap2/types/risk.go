@@ -65,6 +65,17 @@ const (
 	// TripConditionCredentialCheck - Static identity/credential verification (e.g., wallet attestation, KYB check).
 	TripConditionCredentialCheck TripConditionType = "CREDENTIAL_CHECK"
 
+	// TripConditionCounterpartyCompliance - Payee fails a compliance screen
+	// (e.g., sanctions list, frozen account). Unlike VENDOR_TRUST, this is a
+	// regulatory determination about the receiver; a FAIL is normally
+	// NON_RETRYABLE.
+	TripConditionCounterpartyCompliance TripConditionType = "COUNTERPARTY_COMPLIANCE"
+
+	// TripConditionReplay - An already-authorized request is submitted again.
+	// It can pass every other condition because it violates uniqueness, not a
+	// threshold.
+	TripConditionReplay TripConditionType = "REPLAY"
+
 	// TripConditionCustom - Implementation-specific trip condition.
 	TripConditionCustom TripConditionType = "CUSTOM"
 )
@@ -81,6 +92,28 @@ const (
 
 	// TripConditionStatusWarning - Approaching threshold.
 	TripConditionStatusWarning TripConditionStatus = "WARNING"
+
+	// TripConditionStatusIndeterminate - Checked but could not be determined
+	// (e.g., provider unavailable). Distinct from PASS. Evaluators SHOULD fail
+	// closed and treat it like FAIL.
+	TripConditionStatusIndeterminate TripConditionStatus = "INDETERMINATE"
+)
+
+// RetryPolicy indicates whether a triggered trip condition can be cleared by
+// retrying.
+type RetryPolicy string
+
+const (
+	// RetryPolicyRetryable - Transient; the same request may succeed later.
+	RetryPolicyRetryable RetryPolicy = "RETRYABLE"
+
+	// RetryPolicyRetryableAfterChange - May succeed after the mandate, limits,
+	// or funding change, or a human approves.
+	RetryPolicyRetryableAfterChange RetryPolicy = "RETRYABLE_AFTER_CHANGE"
+
+	// RetryPolicyNonRetryable - No change by the agent alters the outcome
+	// (e.g., sanctions match). Agents MUST NOT retry the same request.
+	RetryPolicyNonRetryable RetryPolicy = "NON_RETRYABLE"
 )
 
 // FCBState represents states of the Fiduciary Circuit Breaker.
@@ -134,11 +167,14 @@ const (
 // TripConditionResult captures the outcome of one risk check.
 type TripConditionResult struct {
 	ConditionType TripConditionType   `json:"condition_type"`         // Type of condition evaluated.
-	Status        TripConditionStatus `json:"status"`                 // Pass, fail, or warning.
+	Status        TripConditionStatus `json:"status"`                 // Pass, fail, warning, or indeterminate.
 	Threshold     *float64            `json:"threshold,omitempty"`    // Limit checked against.
 	ActualValue   *float64            `json:"actual_value,omitempty"` // Observed value.
 	Message       *string             `json:"message,omitempty"`      // Human-readable explanation.
 	Suggestion    *string             `json:"suggestion,omitempty"`   // Suggested resolution.
+	RetryPolicy   *RetryPolicy        `json:"retry_policy,omitempty"` // Whether retrying can clear it.
+	ObservedAt    *string             `json:"observed_at,omitempty"`  // When evidence was observed (RFC3339).
+	ExpiresAt     *string             `json:"expires_at,omitempty"`   // When result must be re-evaluated (RFC3339).
 }
 
 // HumanEscalation captures details when FCB trips and requires human review.
@@ -189,15 +225,17 @@ func NewFCBEvaluation(state FCBState) *FCBEvaluation {
 func (e *FCBEvaluation) AddTripResult(result TripConditionResult) {
 	e.TripResults = append(e.TripResults, result)
 	e.TripsEvaluated++
-	if result.Status == TripConditionStatusFail || result.Status == TripConditionStatusWarning {
+	switch result.Status {
+	case TripConditionStatusFail, TripConditionStatusWarning, TripConditionStatusIndeterminate:
 		e.TripsTriggered++
 	}
 }
 
-// HasTripped returns true if any trip condition failed.
+// HasTripped returns true if any trip condition failed or could not be
+// determined (fail closed).
 func (e *FCBEvaluation) HasTripped() bool {
 	for _, r := range e.TripResults {
-		if r.Status == TripConditionStatusFail {
+		if r.Status == TripConditionStatusFail || r.Status == TripConditionStatusIndeterminate {
 			return true
 		}
 	}

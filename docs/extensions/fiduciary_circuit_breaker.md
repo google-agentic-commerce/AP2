@@ -60,7 +60,7 @@ The FCB operates as a state machine:
 | State | Behavior | Entry Condition |
 | ----- | -------- | --------------- |
 | **CLOSED** | Normal operation. Agent acts autonomously. | Initial state; human approves from OPEN; or conditions met from HALF_OPEN |
-| **OPEN** | All actions blocked. Requires human review. | Any trip condition fails from CLOSED; or conditions violated from HALF_OPEN |
+| **OPEN** | All actions blocked. Requires human review. | Any trip condition fails (or is `INDETERMINATE`) from CLOSED; or conditions violated from HALF_OPEN |
 | **HALF_OPEN** | Limited operations with enhanced monitoring. | Human approves with conditions from OPEN |
 | **TERMINATED** | Permanently halted. No recovery. | Human rejects from OPEN; or timeout |
 
@@ -99,6 +99,33 @@ Trip conditions are predicate functions that evaluate agent behavior:
 | `DEVIATION` | Significant departure from baseline | Price 30% below historical average |
 | `VENDOR_TRUST` | Untrusted counterparty | New vendor in high-risk region |
 | `CREDENTIAL_CHECK` | Static identity/credential verification | Agent wallet holds KYB attestation |
+| `COUNTERPARTY_COMPLIANCE` | Payee fails a compliance screen | Receiving address is on a sanctions list |
+| `REPLAY` | Already-authorized request submitted again | Same signed payment mandate presented twice |
+
+`VENDOR_TRUST` and `COUNTERPARTY_COMPLIANCE` both look at the counterparty, but they answer different questions. `VENDOR_TRUST` is the payer's own trust judgement and may change as the relationship builds. `COUNTERPARTY_COMPLIANCE` is a regulatory determination about the receiving party, such as a sanctions or frozen-account screen. A payment can be fully within mandate (right amount, velocity, and scope) and still settle to a sanctioned party, so this check is needed even when every behavioral condition passes.
+
+`REPLAY` covers a request that would pass every other condition each time it is submitted, because it breaks uniqueness rather than a threshold. This relates to the "temporal gaps" concern in Section 7.4, where a mandate is created well before it is executed.
+
+### Condition Results
+
+Each `TripConditionResult` has one of four statuses:
+
+| Status | Meaning |
+| ------ | ------- |
+| `PASS` | Checked, no risk detected |
+| `WARNING` | Approaching a threshold; enhanced monitoring recommended |
+| `FAIL` | Condition failed; the FCB trips |
+| `INDETERMINATE` | Checked but could not be determined (e.g., screening provider unavailable) |
+
+`INDETERMINATE` is deliberately separate from `PASS`. "Checked and clean" and "could not check" must not look the same to a merchant, network, or issuer. Evaluators SHOULD fail closed and treat `INDETERMINATE` like `FAIL`, and MUST NOT fill in a `PASS` or invent an `actual_value` or `risk_score`.
+
+Three optional fields tell downstream parties how to act on a result:
+
+| Field | Purpose |
+| ----- | ------- |
+| `retry_policy` | `RETRYABLE` (transient, e.g., provider outage), `RETRYABLE_AFTER_CHANGE` (may pass after the mandate, limits, or funding change, or a human approves), or `NON_RETRYABLE` (e.g., sanctions match; agents MUST NOT retry the same request) |
+| `observed_at` | When the underlying evidence was observed, such as the sanctions list version time |
+| `expires_at` | When the result stops being valid and must be re-evaluated, since lists and balances change |
 
 ## Identity vs. Behavioral Risk
 
@@ -310,6 +337,18 @@ riskPayload.AgentID = &agentID
 As of v0.1-alpha, `RiskPayload` can be included directly on `IntentMandate`, `CartMandate`, and `PaymentMandateContents` via the optional `risk_payload` field. This allows risk signals to travel with the mandate chain, giving networks and issuers structured visibility into the agent's governance state at mandate-signing time.
 
 The `risk_payload` field is fully optional — mandates without it remain valid, ensuring backward compatibility.
+
+## Open Questions
+
+These were raised in [#163](https://github.com/google-agentic-commerce/AP2/issues/163). They go beyond type definitions, so they are left for the specification work now at FIDO:
+
+- **Shared evidence envelope.** A provider-neutral wrapper for signed screening evidence (verdict, typed subject, salted digest of the checked identifier, issuer) so payee screening and bank-account evidence can share one shape. Until then, carry such evidence in `RiskPayload.custom_signals`.
+- **Payer-approved destination.** A payee check compares the screened account with the account about to be credited, so it cannot detect bank details swapped before screening. Detecting that needs a reference to the account the payer approved, and a party that can attest the booked destination.
+- **Verified vs. attested signals.** Separating signals a gateway or chain can prove from signals an operator only attests, so the two are not merged into one score.
+
+## Acknowledgements
+
+Thanks to the community members whose feedback in [#163](https://github.com/google-agentic-commerce/AP2/issues/163) and [#187](https://github.com/google-agentic-commerce/AP2/pull/187) shaped this extension: @douglasborthwick-crypto (`CREDENTIAL_CHECK`), @ayushozha (risk payload on mandates), @OceanAlt666 (`COUNTERPARTY_COMPLIANCE`, `REPLAY`, `INDETERMINATE`, retry semantics, evidence timing), @victor-emmanuel-c (shared evidence envelope), and @arjun2075 (payer-approved destination).
 
 ## References
 

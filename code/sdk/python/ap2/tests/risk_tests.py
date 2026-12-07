@@ -26,6 +26,7 @@ from ap2.models.risk import (
     FCBEvaluation,
     FCBState,
     HumanEscalation,
+    RetryPolicy,
     RiskPayload,
     TripConditionResult,
     TripConditionStatus,
@@ -48,6 +49,8 @@ class TestTripConditionType:
             'DEVIATION',
             'VENDOR_TRUST',
             'CREDENTIAL_CHECK',
+            'COUNTERPARTY_COMPLIANCE',
+            'REPLAY',
             'CUSTOM',
         ]
         actual = [e.value for e in TripConditionType]
@@ -80,6 +83,31 @@ class TestTripConditionStatus:
         assert TripConditionStatus.PASS == 'PASS'
         assert TripConditionStatus.FAIL == 'FAIL'
         assert TripConditionStatus.WARNING == 'WARNING'
+        assert TripConditionStatus.INDETERMINATE == 'INDETERMINATE'
+
+    def test_indeterminate_distinct_from_pass(self):
+        """INDETERMINATE ("could not determine") must not collapse to PASS."""
+        result = TripConditionResult(
+            condition_type=TripConditionType.COUNTERPARTY_COMPLIANCE,
+            status=TripConditionStatus.INDETERMINATE,
+            retry_policy=RetryPolicy.RETRYABLE,
+            message='Screening provider unavailable',
+        )
+        decoded = TripConditionResult.model_validate_json(
+            result.model_dump_json()
+        )
+        assert decoded.status == TripConditionStatus.INDETERMINATE
+        assert decoded.status != TripConditionStatus.PASS
+        assert decoded.actual_value is None
+
+
+class TestRetryPolicy:
+    """Tests for RetryPolicy enum."""
+
+    def test_all_policies_exist(self):
+        """Verify all retry policies are defined."""
+        expected = ['RETRYABLE', 'RETRYABLE_AFTER_CHANGE', 'NON_RETRYABLE']
+        assert set(expected) == {e.value for e in RetryPolicy}
 
 
 class TestFCBState:
@@ -158,6 +186,42 @@ class TestTripConditionResult:
         decoded = TripConditionResult.model_validate_json(json_str)
         assert decoded.condition_type == result.condition_type
         assert decoded.status == result.status
+
+    def test_optional_fields_default_none(self):
+        """New optional fields default to None for backward compatibility."""
+        result = TripConditionResult(
+            condition_type=TripConditionType.VALUE_THRESHOLD,
+            status=TripConditionStatus.PASS,
+        )
+        assert result.retry_policy is None
+        assert result.observed_at is None
+        assert result.expires_at is None
+
+    def test_counterparty_compliance_fail(self):
+        """A sanctions match is a non-retryable, time-bounded result."""
+        result = TripConditionResult(
+            condition_type=TripConditionType.COUNTERPARTY_COMPLIANCE,
+            status=TripConditionStatus.FAIL,
+            retry_policy=RetryPolicy.NON_RETRYABLE,
+            observed_at='2026-12-01T00:00:00Z',
+            expires_at='2026-12-02T00:00:00Z',
+            message='Payee address matches a sanctions list entry',
+        )
+        data = json.loads(result.model_dump_json())
+        assert data['condition_type'] == 'COUNTERPARTY_COMPLIANCE'
+        assert data['retry_policy'] == 'NON_RETRYABLE'
+        assert data['observed_at'] == '2026-12-01T00:00:00Z'
+        assert data['expires_at'] == '2026-12-02T00:00:00Z'
+
+    def test_replay_fail(self):
+        """A replayed request fails on uniqueness, not on a threshold."""
+        result = TripConditionResult(
+            condition_type=TripConditionType.REPLAY,
+            status=TripConditionStatus.FAIL,
+            retry_policy=RetryPolicy.NON_RETRYABLE,
+        )
+        assert result.condition_type == TripConditionType.REPLAY
+        assert result.threshold is None
 
 
 class TestHumanEscalation:

@@ -10,7 +10,9 @@ Algorand
 androidx
 Applebot
 appname
+arjun
 ASGI
+ayushozha
 bazel
 Blackhawk
 Boku
@@ -40,9 +42,11 @@ Dfile
 dmypy
 Doku
 Dorg
+douglasborthwick
 DPAN
 Drawables
 Ebanx
+emmanuel
 emvco
 endlocal
 envoyproxy
@@ -142,6 +146,7 @@ refundability
 renamesourcefileattribute
 representment
 repudiable
+retryable
 Revolut
 Riskified
 ROOTDIRS

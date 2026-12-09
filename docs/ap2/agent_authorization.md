@@ -502,21 +502,21 @@ entirely.
 
 A Mandate Receipt is a Verifier-signed JWT with the following properties:
 
-  - *iss*: **REQUIRED**. A String containing the issuer of the JWT, which
-    MUST be the Verifier.
-  - *iat*: **REQUIRED**. An Integer containing the time the receipt was
-    issued, as a Unix epoch timestamp in seconds.
-  - *status*: **REQUIRED**. An Enum with value `["Success", "Error"]`
-    indicating the result of the action authorization.
-  - *reference*: **REQUIRED**. A String value that is the base64url-encoded
-    hash of the received Mandate. When receiving a chain of Mandates, it is
-    a hash over the final SD-JWT in the chain. It is calculated in the same
-    manner as `sd_hash`. The algorithm used MUST be the same as the
-    `_sd_alg` specified for the SD-JWT, or `sha-256` if not specified.
-  - *error*: **OPTIONAL**. A String error code identifying the error. MUST be
-    present when the status is `"Error"`.
-  - *error_description*: **OPTIONAL**. A human-readable error description
-    String. MUST be present when the status is `"Error"`.
+- *iss*: **REQUIRED**. A String containing the issuer of the JWT, which
+  MUST be the Verifier.
+- *iat*: **REQUIRED**. An Integer containing the time the receipt was
+  issued, as a Unix epoch timestamp in seconds.
+- *status*: **REQUIRED**. An Enum with value `["Success", "Error"]`
+  indicating the result of the action authorization.
+- *reference*: **REQUIRED**. A String value that is the base64url-encoded
+  hash of the received Mandate. When receiving a chain of Mandates, it is
+  a hash over the final SD-JWT in the chain. It is calculated in the same
+  manner as `sd_hash`. The algorithm used MUST be the same as the
+  `_sd_alg` specified for the SD-JWT, or `sha-256` if not specified.
+- *error*: **OPTIONAL**. A String error code identifying the error. MUST be
+  present when the status is `"Error"`.
+- *error_description*: **OPTIONAL**. A human-readable error description
+  String. MUST be present when the status is `"Error"`.
 
 These properties match the receipt schemas in `code/sdk/schemas/ap2/`
 (`checkout_receipt.json`, `payment_receipt.json` and `types/receipt_status.json`),

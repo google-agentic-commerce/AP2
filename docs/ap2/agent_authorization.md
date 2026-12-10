@@ -11,11 +11,11 @@ applied more generally in the future.
 
 The authorization process is broken into two steps:
 
-  - **Mandate Delegation**: A User authorizes an Agent to perform some action
+- **Mandate Delegation**: A User authorizes an Agent to perform some action
     (or actions) on their behalf. This is done by having the User approve the
     Mandate Content on a Trusted Surface and delegate the resulting Mandate to
     the Agent.
-  - **Action Authorization**: Here a Verifier challenges an Agent to provide
+- **Action Authorization**: Here a Verifier challenges an Agent to provide
     proof that it is authorized to perform an action on behalf of a User. The
     Agent does so by presenting a relevant Mandate to the Verifier. Upon
     completion, the Verifier returns the Agent a Receipt.
@@ -35,16 +35,16 @@ The authorization process is broken into two steps:
 
 Mandate Delegation is performed as follows:
 
-  - The Agent creates Mandate Content that it wishes to be authorized by the User.
-  - The User is shown the Mandate Content on a Trusted Surface.
-  - After authorization and consent from the user, a Mandate is created and
+- The Agent creates Mandate Content that it wishes to be authorized by the User.
+- The User is shown the Mandate Content on a Trusted Surface.
+- After authorization and consent from the user, a Mandate is created and
     passed back to the Agent.
-  - The Agent stores the Mandate for future use.
+- The Agent stores the Mandate for future use.
 
 This document defines the following models for Mandate Delegation:
 
-  - User Credential
-  - Trusted Agent Provider
+- User Credential
+- Trusted Agent Provider
 
 The User Credential approach makes use of an Issuer external to the Agent that
 the Verifier trusts to guarantee the Trusted Surface. This has the benefit
@@ -70,9 +70,9 @@ approaches.
 
 This is a three-party model involving:
 
-  - The User Credential Issuer
-  - The Trusted Surface as a Holder of the User Credential
-  - The Agent
+- The User Credential Issuer
+- The Trusted Surface as a Holder of the User Credential
+- The Agent
 
 In this model, the Issuer of the User Credential is being trusted by the Verifier
 to ensure that the Trusted Surface constructs Mandates only after obtaining
@@ -103,11 +103,11 @@ the digital credential.
 
 To perform User Credential Delegation with OpenID4VP, the Agent constructs an Authorization Request where the `transaction_data` array contains base64url-encoded JSON objects. The mandate delegation object MUST contain the following properties before encoding:
 
-  - **type**: **REQUIRED**. MUST be the string value "*delegate*".
-  - **format**: **REQUIRED**. The required VDC format of the returned Mandate.
-  - **delegate_payload**: **REQUIRED**. An array containing the Mandate Content
+- **type**: **REQUIRED**. MUST be the string value "*delegate*".
+- **format**: **REQUIRED**. The required VDC format of the returned Mandate.
+- **delegate_payload**: **REQUIRED**. An array containing the Mandate Content
     payloads as JSON Objects.
-  - **delegate_disclosures**: **OPTIONAL**. An array that contains any Selective
+- **delegate_disclosures**: **OPTIONAL**. An array that contains any Selective
     Disclosures in the `delegate_payload`.
 
 When constructing the Authorization Response, the `delegate_payload` MUST be
@@ -244,9 +244,12 @@ user-signed Checkout and Payment Mandates. Long strings have been truncated for 
 }
 ```
 
+<!-- cspell:ignore Jqcs ZMLLORR Ylav Gxzvzf UZSGFN Qpap JSRQL Vpgto MECHM -->
+<!-- cspell:ignoreRegExp /supershoe_[a-z0-9_]+/ -->
+
 The `dpc_credential` is a `~`-separated SD-JWT. The decoded components are:
 
-**Core SD-JWT Payload (Issuer Credential)**
+**Core SD-JWT Payload (Issuer Credential):**
 
 ```json
 {
@@ -298,13 +301,13 @@ following steps occur:
   <figcaption align="center">Mandate Delegation: Trusted Agent Provider</figcaption>
 </figure>
 
-  - The Agent constructs the Mandate Content and passes it to a Trusted Surface
+- The Agent constructs the Mandate Content and passes it to a Trusted Surface
     controlled by the Agent Provider.
-      - *For example another, deterministic, part of their application.*
-  - The Agent Provider’s Trusted Surface displays the Mandate Content to the
+    - *For example another, deterministic, part of their application.*
+- The Agent Provider’s Trusted Surface displays the Mandate Content to the
     user and obtains any necessary user authorization and consent.
-  - The Agent Provider uses a securely stored signing key to create the Mandate.
-      - *For example, by having the Trusted Surface communicate with the Agent
+- The Agent Provider uses a securely stored signing key to create the Mandate.
+    - *For example, by having the Trusted Surface communicate with the Agent
         Provider backend to have the mandate signed.*
 
 The Agent Provider MUST ensure that the Agent is not able to access the
@@ -315,6 +318,7 @@ Below is a non-normative example of an Agent Provider creating a Checkout
 Mandate as an `sd-jwt-vc` payload.
 
 *Decoded Top-Level Payload:*
+
 ```json
 {
   "iss": "https://agent-provider.example.com",
@@ -329,6 +333,7 @@ Mandate as an `sd-jwt-vc` payload.
 
 *Decoded Disclosure (The Open Mandate):*
 The hash ending in `uq0EE` reveals the mandate. Notice how the acceptable items and allowed merchants are also hidden behind hashes inside the constraints array:
+
 ```json
 [
   "8rGxzvzfSEW7fw4nb_dYx_w",
@@ -363,6 +368,7 @@ The hash ending in `uq0EE` reveals the mandate. Notice how the acceptable items 
 
 *Decoded Disclosures (Nested Array Items):*
 The Agent can selectively disclose the specific line item and merchant authorized by the constraints array above:
+
 ```json
 [
   "vK5dz2nnVpgtoC9dZy9uHw",
@@ -372,6 +378,7 @@ The Agent can selectively disclose the specific line item and merchant authorize
   }
 ]
 ```
+
 ```json
 [
   "NAhMECHMBjd978UDQqsAYA",
@@ -391,9 +398,9 @@ particular Verifier’s action.
 
 Mandates can be thought of being in two states:
 
-  - **Closed**: When the Mandate is bound to a particular transaction with a
+- **Closed**: When the Mandate is bound to a particular transaction with a
     Verifier to authorize the agent to perform an action. This is achieved by the Agent generating a Key Binding JWT (Proof-of-Possession) using the key endorsed in the open Mandate's `cnf` claim.
-  - **Open**: When the Mandate has not yet been bound to a particular
+- **Open**: When the Mandate has not yet been bound to a particular
     transaction. It instead has a set of constraints on the valid content for
     the closed Mandate, as well as being bound to a particular Agent who is
     allowed to use the Mandate.
@@ -420,9 +427,9 @@ they MUST support cryptographic Key Binding.
 [SD-JWT](#references)s provide a convenient structure for cryptographically securing JSON and a
 number of useful properties for Mandates:
 
-  - The Key Binding mechanism allows for the Agent to provide Proof-of-Possession
+- The Key Binding mechanism allows for the Agent to provide Proof-of-Possession
     and transaction binding when the user is no longer present.
-  - Selective Disclosure can be used to preserve User privacy while providing
+- Selective Disclosure can be used to preserve User privacy while providing
     the Agent flexibility in decision making by only disclosing the applicable
     parts of the constraint.
 
@@ -432,13 +439,13 @@ number of useful properties for Mandates:
 
 The Mandate Content for SD-JWTs contains the following claims:
 
-  - *vct*: **REQUIRED**. A String uniquely identifying the Mandate Type, in
+- *vct*: **REQUIRED**. A String uniquely identifying the Mandate Type, in
     addition to the credential type.
-  - *constraints*: **OPTIONAL**. An array of extensible Objects
+- *constraints*: **OPTIONAL**. An array of extensible Objects
     providing Constraints on what is allowed to be present in the closed Mandate.
-      - *type*: **REQUIRED**. A unique String identifying this constraint.
-      - Other properties are present based on the constraint type.
-  - *cnf*: **OPTIONAL**. Contains the confirmation method identifying the Proof-of-Possession key as
+    - *type*: **REQUIRED**. A unique String identifying this constraint.
+    - Other properties are present based on the constraint type.
+- *cnf*: **OPTIONAL**. Contains the confirmation method identifying the Proof-of-Possession key as
     defined in [RFC7800](#references). This claim is **REQUIRED** if the Mandate is still open.
 
 Other properties MAY be included in the Mandate based on the Mandate Type. A
@@ -472,14 +479,14 @@ authorization to perform a particular action (such as executing a purchase).
 
 Action Authorization is performed as follows:
 
-1.  The Verifier and the Agent interact until the Verifier needs proof of human
+1. The Verifier and the Agent interact until the Verifier needs proof of human
     authorization from the Agent.
-2.  The Verifier requests a Mandate to be presented that will demonstrate that
+2. The Verifier requests a Mandate to be presented that will demonstrate that
     the Agent is authorized to perform that action.
-3.  The Agent selects an appropriate Mandate and presents it to the Verifier. If
+3. The Agent selects an appropriate Mandate and presents it to the Verifier. If
     the Mandate is open, then the Agent uses the key endorsed by that Mandate to
     bind it to the transaction.
-4.  The Verifier verifies both the integrity of the Mandate and that the
+4. The Verifier verifies both the integrity of the Mandate and that the
     Mandate Content allows the Agent to perform the action that they wish to
     perform.
 
@@ -502,35 +509,43 @@ entirely.
 
 A Mandate Receipt is a Verifier-signed JWT with the following properties:
 
-  - *iss*: **REQUIRED**. A String containing the issuer of the JWT, which
-    MUST be the Verifier.
-  - *result*: **REQUIRED**. An Enum with value `["success", "error"]`
-    indicating the result of the action authorization.
-  - *reference*: **REQUIRED**. A String value that is the base64url-encoded
-    hash of the received Mandate. When receiving a chain of Mandates, it is
-    a hash over the final SD-JWT in the chain. It is calculated in the same
-    manner as `sd_hash`. The algorithm used MUST be the same as the
-    `_sd_alg` specified for the SD-JWT, or `sha-256` if not specified.
-  - *error*: **OPTIONAL**. A String error code identifying the error. MUST be
-    present when the result is `"error"`.
-  - *error_description*: **OPTIONAL**. A human-readable error description String.
+- *iss*: **REQUIRED**. A String containing the issuer of the JWT, which
+  MUST be the Verifier.
+- *iat*: **REQUIRED**. An Integer containing the time the receipt was
+  issued, as a Unix epoch timestamp in seconds.
+- *status*: **REQUIRED**. An Enum with value `["Success", "Error"]`
+  indicating the result of the action authorization.
+- *reference*: **REQUIRED**. A String value that is the base64url-encoded
+  hash of the received Mandate. When receiving a chain of Mandates, it is
+  a hash over the final SD-JWT in the chain. It is calculated in the same
+  manner as `sd_hash`. The algorithm used MUST be the same as the
+  `_sd_alg` specified for the SD-JWT, or `sha-256` if not specified.
+- *error*: **OPTIONAL**. A String error code identifying the error. MUST be
+  present when the status is `"Error"`.
+- *error_description*: **OPTIONAL**. A human-readable error description
+  String. MUST be present when the status is `"Error"`.
+
+These properties match the receipt schemas in `code/sdk/schemas/ap2/`
+(`checkout_receipt.json`, `payment_receipt.json` and `types/receipt_status.json`),
+which also define the properties specific to each receipt type.
 
 It MAY contain additional use-case specific properties, based on the action that
 was authorized, and the Mandate Type received.
 
 ### Errors
+
 The following errors are defined for all action authorizations:
 
-  - `invalid_credential`: Returned when the Mandate fails verification. This
+- `invalid_credential`: Returned when the Mandate fails verification. This
     represents a terminal error.
-  - `unresolved_constraint`: Returned when the Mandate contains an unknown
+- `unresolved_constraint`: Returned when the Mandate contains an unknown
     constraint, or the Verifier is unable to verify that the closed Mandate conforms to the
     provided constraints. This MAY be used as a signal to fallback
     to either a directly approved closed Mandate, or other non-agentic
     flows.
-  - `invalid_mandate`: Returned when the provided Mandate fails to approve the
+- `invalid_mandate`: Returned when the provided Mandate fails to approve the
     requested action. This represents a terminal error.
-  - `mandates_not_supported`: Indicates that the Verifier does not support
+- `mandates_not_supported`: Indicates that the Verifier does not support
     mandates for approving this action. This MAY be used as a signal to fallback
     to non-agentic flows.
 

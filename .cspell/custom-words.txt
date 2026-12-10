@@ -185,3 +185,7 @@ XVCJ
 Yapily
 Zalopay
 Zalora
+Fett
+licence
+Lodderstedt
+Tschofenig

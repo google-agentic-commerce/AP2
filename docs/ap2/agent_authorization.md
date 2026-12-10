@@ -244,7 +244,8 @@ user-signed Checkout and Payment Mandates. Long strings have been truncated for 
 }
 ```
 
-<!-- cspell:ignore Jqcs ZMLLORR Ylav Gxzvzf UZSGFN Qpap JSRQL Vpgto MECHM supershoe womens -->
+<!-- cspell:ignore Jqcs ZMLLORR Ylav Gxzvzf UZSGFN Qpap JSRQL Vpgto MECHM -->
+<!-- cspell:ignoreRegExp /supershoe_[a-z0-9_]+/ -->
 
 The `dpc_credential` is a `~`-separated SD-JWT. The decoded components are:
 

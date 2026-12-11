@@ -36,6 +36,29 @@ a mediator:
     moves no money. If the agents do not agree, the payment network's normal
     dispute process is unchanged.
 
+## If a chargeback is filed anyway
+
+An agreement digest exists only when both agents agree. If they do not, there
+is nothing to carry, and the dispute follows the payment network's normal
+process.
+
+If a chargeback is filed after an agreed settlement, no new gateway field is
+needed:
+
+*   **On the order.** The merchant records the adjustment from
+    `record_as.adjustment` (`type: dispute`, `reference`,
+    `agreement_digest`) on its own order record, which its dispute team reads
+    when responding.
+*   **On the refund.** Where the payment provider accepts free-form metadata,
+    the reference and digest go on the refund issued under the agreement.
+*   **In the dispute response.** The signed settlement receipt goes in as an
+    ordinary evidence document (on Stripe, for example, as
+    `uncategorized_file`). It contains no private details and can be checked
+    at https://trucehq.com/verify.
+
+The digest verifies the receipt against the purchase. No gateway reads the
+digest itself.
+
 ## Key Actors
 
 *   **Shopping Agent:** opens the case on behalf of the user.

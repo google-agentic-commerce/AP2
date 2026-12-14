@@ -433,6 +433,29 @@ def test_payment_allowed_payment_instrument_type_mismatch():
     assert any('not in allowed list' in v for v in violations)
 
 
+def test_payment_allowed_payment_instrument_ignores_description():
+    """A different display description does not change the instrument."""
+    violations = check_payment_constraints(
+        _open_payment(
+            constraints=[
+                AllowedPaymentInstruments(
+                    allowed=[
+                        PaymentInstrument(
+                            id='pi-1', type='credit', description='Visa 4242'
+                        )
+                    ],
+                ),
+            ]
+        ),
+        _closed_payment(
+            payment_instrument=PaymentInstrument(
+                id='pi-1', type='credit', description='Card ending 4242'
+            )
+        ),
+    )
+    assert violations == []
+
+
 # ── check_payment_constraints – budget ───────────────────────────────────
 
 

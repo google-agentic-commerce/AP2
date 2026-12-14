@@ -114,7 +114,10 @@ Payment Mandate.
 
 **Evaluation**:
 The `payment_instrument` property of the Payment Mandate MUST be present in
-the `allowed` array.
+the `allowed` array. A `payment_instrument` matches an entry in `allowed` only
+when its `type`, its `id` and every type-specific property are equal. Matching
+on `id` alone is not sufficient. The `description` is for display only and is
+not compared.
 
 **Example**
 ```json

@@ -30,6 +30,7 @@ from ap2.sdk.generated.open_payment_mandate import (
 from ap2.sdk.generated.payment_mandate import PaymentMandate
 from ap2.sdk.generated.types.checkout import Checkout
 from ap2.sdk.generated.types.merchant import Merchant
+from ap2.sdk.generated.types.payment_instrument import PaymentInstrument
 from ap2.sdk.max_flow_helper import evaluate_line_items_max_flow
 from pydantic import BaseModel
 
@@ -64,6 +65,19 @@ def merchant_matches(candidate: Merchant, target: Merchant) -> bool:
         and candidate.website == target_website
         and bool(candidate.website)
     )
+
+
+def instrument_matches(
+    candidate: PaymentInstrument, target: PaymentInstrument
+) -> bool:
+    """Match instruments on every field except the display ``description``.
+
+    Comparing all fields, not just ``id`` and ``type``, keeps type-specific
+    properties (such as a payee address) bound to what the user authorized.
+    """
+    return candidate.model_dump(
+        exclude={'description'}
+    ) == target.model_dump(exclude={'description'})
 
 
 class PaymentConstraintEvaluator(ABC):
@@ -244,11 +258,14 @@ class AllowedPaymentInstrumentEvaluator(PaymentConstraintEvaluator):
         if not instrument:
             return ['Missing payment instrument in closed mandate']
         if any(
-            allowed.id == instrument.id
+            instrument_matches(allowed, instrument)
             for allowed in self.constraint.allowed
         ):
             return []
-        return [f'Payment instrument {instrument.id} not in allowed list']
+        return [
+            f'Payment instrument {instrument.id} ({instrument.type}) '
+            'not in allowed list'
+        ]
 
 
 class AllowedPispEvaluator(PaymentConstraintEvaluator):

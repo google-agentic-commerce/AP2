@@ -11,6 +11,7 @@ androidx
 Applebot
 appname
 ASGI
+bankname
 bazel
 Blackhawk
 Boku
@@ -47,6 +48,7 @@ emvco
 endlocal
 envoyproxy
 esac
+examplepay
 felixge
 Fiuu
 fontawesome
@@ -132,6 +134,7 @@ PISP
 Pisp
 pisp
 Pisps
+pisps
 pmezard
 proguard
 Proguard

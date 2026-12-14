@@ -244,11 +244,14 @@ class AllowedPaymentInstrumentEvaluator(PaymentConstraintEvaluator):
         if not instrument:
             return ['Missing payment instrument in closed mandate']
         if any(
-            allowed.id == instrument.id
+            allowed.id == instrument.id and allowed.type == instrument.type
             for allowed in self.constraint.allowed
         ):
             return []
-        return [f'Payment instrument {instrument.id} not in allowed list']
+        return [
+            f'Payment instrument {instrument.id} ({instrument.type}) '
+            'not in allowed list'
+        ]
 
 
 class AllowedPispEvaluator(PaymentConstraintEvaluator):

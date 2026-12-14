@@ -412,6 +412,27 @@ def test_payment_allowed_payment_instrument_mismatch():
     assert any('not in allowed list' in v for v in violations)
 
 
+def test_payment_allowed_payment_instrument_type_mismatch():
+    """Same id under a different instrument type is a violation."""
+    violations = check_payment_constraints(
+        _open_payment(
+            constraints=[
+                AllowedPaymentInstruments(
+                    allowed=[
+                        PaymentInstrument(id='shared-id', type='card')
+                    ],
+                ),
+            ]
+        ),
+        _closed_payment(
+            payment_instrument=PaymentInstrument(
+                id='shared-id', type='bank_account'
+            )
+        ),
+    )
+    assert any('not in allowed list' in v for v in violations)
+
+
 # ── check_payment_constraints – budget ───────────────────────────────────
 
 

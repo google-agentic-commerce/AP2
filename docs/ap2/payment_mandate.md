@@ -294,7 +294,7 @@ The `execution_date` of the Payment Mandate MUST be later than or equal to
     {
       "digest": "oEH7i1gyb-zn6awwjy57LvzxkQDfD-8tvlC2XuIkgOA",
       "decoded": [
-        "s9WPt2U4GapcJsonyEb6bjg",
+        "s9WPt2U4GapcJsnyEb6bjg",
         {
           "id": "merchant_1",
           "name": "Demo Merchant",
@@ -332,8 +332,8 @@ The `execution_date` of the Payment Mandate MUST be later than or equal to
             "jwk": {
               "crv": "P-256",
               "kty": "EC",
-              "x": "QpSyxPQHy38xckypDr54gZ3T42zj9iLtV4koyb5U27c",
-              "y": "37HLd7JJinxjJIn8J7HijssoeclbfhdW-gUL7feI9lw"
+              "x": "QpSyxPQHy38xckyvDr54gZ3T42zj9iLtV4koyb5U27c",
+              "y": "37HLd7JJinxjJIn8J7HijssoecBlfhdW-gUL7feI9lw"
             }
           },
           "iat": 1777342357,
@@ -377,7 +377,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImV4YW1wbGUrc2Qtand0IiwgImtpZCI6ICJhZ2VudC1wcm92
     {
       "digest": "G2DuU6IjyDkD-9ItStdsUo48C5uJqDs1E9Hf5GT3TgM",
       "decoded": [
-        "FW6McBJImqODuhQlpI4Idw",
+        "fW6McBJImqODuhQlpI4Idw",
         {
           "vct": "mandate.payment.1",
           "transaction_id": "NivWhuqfzcvZNapvIEJ2-3tsdQLkiuIcye2g46WVgX8",
@@ -393,7 +393,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImV4YW1wbGUrc2Qtand0IiwgImtpZCI6ICJhZ2VudC1wcm92
           "payment_instrument": {
             "id": "stub",
             "type": "card",
-            "description": "Card ••••4242"
+            "description": "Card •••4242"
           }
         }
       ]
@@ -431,7 +431,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
     {
       "digest": "oEH7i1gyb-zn6awwjy57LvzxkQDfD-8tvlC2XuIkgOA",
       "decoded": [
-        "s9WPt2U4GapcJsonyEb6bjg",
+        "s9WPt2U4GapcJsnyEb6bjg",
         {
           "id": "merchant_1",
           "name": "Demo Merchant",
@@ -469,8 +469,8 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
             "jwk": {
               "crv": "P-256",
               "kty": "EC",
-              "x": "QpSyxPQHy38xckypDr54gZ3T42zj9iLtV4koyb5U27c",
-              "y": "37HLd7JJinxjJIn8J7HijssoeclbfhdW-gUL7feI9lw"
+              "x": "QpSyxPQHy38xckyvDr54gZ3T42zj9iLtV4koyb5U27c",
+              "y": "37HLd7JJinxjJIn8J7HijssoecBlfhdW-gUL7feI9lw"
             }
           },
           "iat": 1777342357,
@@ -503,7 +503,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
     {
       "digest": "G2DuU6IjyDkD-9ItStdsUo48C5uJqDs1E9Hf5GT3TgM",
       "decoded": [
-        "FW6McBJImqODuhQlpI4Idw",
+        "fW6McBJImqODuhQlpI4Idw",
         {
           "vct": "mandate.payment.1",
           "transaction_id": "NivWhuqfzcvZNapvIEJ2-3tsdQLkiuIcye2g46WVgX8",
@@ -519,7 +519,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
           "payment_instrument": {
             "id": "stub",
             "type": "card",
-            "description": "Card ••••4242"
+            "description": "Card •••4242"
           }
         }
       ]

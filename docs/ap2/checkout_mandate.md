@@ -181,7 +181,7 @@ The Checkout Receipt conforms to the following Schema:
       ]
     },
     {
-      "digest": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyruKUwg",
+      "digest": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyrwKUwg",
       "decoded": [
         "2zPL6vqLBg2WYAdbW9-1lQ",
         {
@@ -216,7 +216,7 @@ The Checkout Receipt conforms to the following Schema:
               "type": "checkout.allowed_merchants",
               "allowed": [
                 {
-                  "...": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyruKUwg"
+                  "...": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyrwKUwg"
                 }
               ]
             }
@@ -225,8 +225,8 @@ The Checkout Receipt conforms to the following Schema:
             "jwk": {
               "crv": "P-256",
               "kty": "EC",
-              "x": "QpSyxPQHy38xckypDr54gZ3T42zj9iLtV4koyb5U27c",
-              "y": "37HLd7JJinxjJIn8J7HijssoeclbfhdW-gUL7feI9lw"
+              "x": "QpSyxPQHy38xckyvDr54gZ3T42zj9iLtV4koyb5U27c",
+              "y": "37HLd7JJinxjJIn8J7HijssoecBlfhdW-gUL7feI9lw"
             }
           },
           "iat": 1777342357,
@@ -269,17 +269,31 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImV4YW1wbGUrc2Qtand0IiwgImtpZCI6ICJhZ2VudC1wcm92
   },
   "disclosures": [
     {
-      "digest": "FzLoxbbtgQGYZxoSM2NJYJtkFTSsdfUBoVEQ12k7JN8",
+      "digest": "7VLY-eKTFSShLoZRXY5jXcD2UHm1JvPmoANYRqqxy34",
+      "decoded": [
+        "sxhpxKrgGJwyqMEM9WI5Sw",
+        {
+          "_sd": [
+            "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqQFM"
+          ],
+          "vct": "mandate.checkout.1",
+          "checkout_hash": "NivWhuqfzcvZNapvIEJ2-3tsdQLkiuIcye2g46WVgX8"
+        }
+      ]
+    },
+    {
+      "digest": "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqQFM",
       "decoded": [
         "w-n1leFT6z8rHTNHwr5Wow",
         "checkout_jwt",
         {
           "header": {
             "alg": "ES256",
-            "typ": "JWT"
+            "typ": "JWT",
+            "kid": "merchant-key-1"
           },
           "payload": {
-            "order_id": "09414145-b7bi-432e-bf5c-ha0ba0bc4580",
+            "id": "09414145-b70b-483a-b85c-aa0fa0c45800",
             "merchant": {
               "id": "merchant_1",
               "name": "Demo Merchant",
@@ -287,34 +301,48 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImV4YW1wbGUrc2Qtand0IiwgImtpZCI6ICJhZ2VudC1wcm92
             },
             "line_items": [
               {
-                "id": "line_1",
-                "product": {
+                "id": "li_0",
+                "item": {
                   "id": "supershoe_limited_edition_gold_sneaker_womens_9_0",
-                  "title": "SuperShoe Limited Edition Gold — Women's 9",
-                  "price": 199.0,
-                  "currency": "USD"
+                  "title": "Supershoe Limited Edition Gold Sneaker Womens 9",
+                  "price": 19900
                 },
-                "quantity": 1
+                "quantity": 1,
+                "totals": [
+                  {
+                    "type": "subtotal",
+                    "amount": 19900
+                  },
+                  {
+                    "type": "total",
+                    "amount": 19900
+                  }
+                ]
               }
             ],
-            "total_price": 199.0,
+            "status": "incomplete",
             "currency": "USD",
-            "shipping_policy": "Standard Shipping",
-            "return_policy": "30-day returns"
+            "totals": [
+              {
+                "type": "subtotal",
+                "amount": 19900
+              },
+              {
+                "type": "total",
+                "amount": 19900
+              }
+            ],
+            "links": [
+              {
+                "type": "privacy_policy",
+                "url": "https://https//demo-merchant.example/privacy"
+              },
+              {
+                "type": "terms_of_service",
+                "url": "https://https//demo-merchant.example/tos"
+              }
+            ]
           }
-        }
-      ]
-    },
-    {
-      "digest": "7VLY-eKTFSShLoZRXY5jXcD2UHm1JvPmoANYRqqxy34",
-      "decoded": [
-        "szhpxKrgGJwyqMEN9WI5Sw",
-        {
-          "_sd": [
-            "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqFFM"
-          ],
-          "vct": "mandate.checkout.1",
-          "checkout_hash": "NivWhuqfzcvZNapvIEJ2-3tsdQLkiuIcye2g46WVgX8"
         }
       ]
     }
@@ -359,7 +387,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
       ]
     },
     {
-      "digest": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyruKUwg",
+      "digest": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyrwKUwg",
       "decoded": [
         "2zPL6vqLBg2WYAdbW9-1lQ",
         {
@@ -394,7 +422,7 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
               "type": "checkout.allowed_merchants",
               "allowed": [
                 {
-                  "...": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyruKUwg"
+                  "...": "a5UMAdxCk_MRayyVdRhpIAZ0ZhjVLEq1g2BWyrwKUwg"
                 }
               ]
             }
@@ -403,8 +431,8 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
             "jwk": {
               "crv": "P-256",
               "kty": "EC",
-              "x": "QpSyxPQHy38xckypDr54gZ3T42zj9iLtV4koyb5U27c",
-              "y": "37HLd7JJinxjJIn8J7HijssoeclbfhdW-gUL7feI9lw"
+              "x": "QpSyxPQHy38xckyvDr54gZ3T42zj9iLtV4koyb5U27c",
+              "y": "37HLd7JJinxjJIn8J7HijssoecBlfhdW-gUL7feI9lw"
             }
           },
           "iat": 1777342357,
@@ -437,10 +465,10 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
     {
       "digest": "7VLY-eKTFSShLoZRXY5jXcD2UHm1JvPmoANYRqqxy34",
       "decoded": [
-        "szhpxKrgGJwyqMEN9WI5Sw",
+        "sxhpxKrgGJwyqMEM9WI5Sw",
         {
           "_sd": [
-            "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqFFM"
+            "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqQFM"
           ],
           "vct": "mandate.checkout.1",
           "checkout_hash": "NivWhuqfzcvZNapvIEJ2-3tsdQLkiuIcye2g46WVgX8"
@@ -448,17 +476,18 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
       ]
     },
     {
-      "digest": "FzLoxbbtgQGYZxoSM2NJYJtkFTSsdfUBoVEQ12k7JN8",
+      "digest": "3A9UyZJofw2eMP-Lx2tYaNpCcuB8elnhwwLhZLwqQFM",
       "decoded": [
         "w-n1leFT6z8rHTNHwr5Wow",
         "checkout_jwt",
         {
           "header": {
             "alg": "ES256",
-            "typ": "JWT"
+            "typ": "JWT",
+            "kid": "merchant-key-1"
           },
           "payload": {
-            "order_id": "09414145-b7bi-432e-bf5c-ha0ba0bc4580",
+            "id": "09414145-b70b-483a-b85c-aa0fa0c45800",
             "merchant": {
               "id": "merchant_1",
               "name": "Demo Merchant",
@@ -466,20 +495,47 @@ eyJhbGciOiAiRVMyNTYiLCAidHlwIjogImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjogW3s
             },
             "line_items": [
               {
-                "id": "line_1",
-                "product": {
+                "id": "li_0",
+                "item": {
                   "id": "supershoe_limited_edition_gold_sneaker_womens_9_0",
-                  "title": "SuperShoe Limited Edition Gold — Women's 9",
-                  "price": 199.0,
-                  "currency": "USD"
+                  "title": "Supershoe Limited Edition Gold Sneaker Womens 9",
+                  "price": 19900
                 },
-                "quantity": 1
+                "quantity": 1,
+                "totals": [
+                  {
+                    "type": "subtotal",
+                    "amount": 19900
+                  },
+                  {
+                    "type": "total",
+                    "amount": 19900
+                  }
+                ]
               }
             ],
-            "total_price": 199.0,
+            "status": "incomplete",
             "currency": "USD",
-            "shipping_policy": "Standard Shipping",
-            "return_policy": "30-day returns"
+            "totals": [
+              {
+                "type": "subtotal",
+                "amount": 19900
+              },
+              {
+                "type": "total",
+                "amount": 19900
+              }
+            ],
+            "links": [
+              {
+                "type": "privacy_policy",
+                "url": "https://https//demo-merchant.example/privacy"
+              },
+              {
+                "type": "terms_of_service",
+                "url": "https://https//demo-merchant.example/tos"
+              }
+            ]
           }
         }
       ]

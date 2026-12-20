@@ -3,6 +3,11 @@
 The Checkout Mandate is a Mandate used for authorizing the completion of a
 checkout.
 
+<!-- cspell:ignoreRegExp /[A-Za-z0-9_-]{24,}/ -->
+<!-- cspell:ignoreRegExp /supershoe_[a-z0-9_]+/ -->
+<!-- cspell:ignore Supershoe PISP Pisp pisp pisps examplepay bankname JWYJ sxhpx Jwyq Gapc Jsny -->
+<!-- cspell:ignoreRegExp /Gold Sneaker \w+ 9/ -->
+
 ## Usage
 
 The Checkout Mandate Content is created by the Shopping Agent, rendered to the

@@ -3,6 +3,10 @@
 The Payment Mandate is a Mandate used for authorizing the payment for
 a particular checkout.
 
+<!-- cspell:ignoreRegExp /[A-Za-z0-9_-]{24,}/ -->
+<!-- cspell:ignoreRegExp /supershoe_[a-z0-9_]+/ -->
+<!-- cspell:ignore Supershoe PISP Pisp pisp pisps examplepay bankname JWYJ sxhpx Jwyq Gapc Jsny -->
+
 ## Usage
 
 The Payment Mandate Content is created by the Shopping Agent, rendered to the

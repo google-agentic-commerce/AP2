@@ -1,10 +1,10 @@
 # Crosswalk: BotVow mandate vectors ↔ AP2 mandate semantics (crosswalk-rows/1 vocabulary)
 
 > Status: information note contributed via agentic-commerce-protocol discussion #402 (see also #405 for the receipt-reference rule).
-> Provenance: all 36 BotVow conformance vectors re-run on a clean clone (36/36 matched, `conformance/run.py`, offline).
+> Provenance: all 37 BotVow conformance vectors re-run on a clean clone (37/37 matched, `conformance/run.py` + `conformance/run.mjs` cross-check, offline; main added `mandate-declined-out-of-bounds` on 2026-12-24 — folded, per the review note).
 > License: this note is CC-BY-4.0 (matching the BotVow kit); this repository is Apache-2.0.
 
-@Santiago1971 mapping delivered as promised — published here before it is claimed anywhere. Baseline: all 36 vectors re-run today on a clean clone (`conformance/run.py` → **36/36 matched**), read against `docs/purchase-mandates.md` and crosswalk-rows/1.
+@Santiago1971 mapping delivered as promised — published here before it is claimed anywhere. Baseline: all 37 vectors re-run today on a clean clone (`conformance/run.py` → **37/37 matched**, cross-checked with `run.mjs` → 37/37), read against `docs/purchase-mandates.md` and crosswalk-rows/1.
 
 **One honest boundary first:** BotVow receipts are self-contained co-signed chains (own format, salted SHA-256 refs, no payment tokens), so this is a **vocabulary/semantics mapping into crosswalk-rows/1**, not an execution-level join on the AMEP fixtures — BotVow cannot consume SD-JWT bundles as-is. An execution-level join would need an AP2 adapter on the BotVow side; not promised, not claimed.
 
@@ -32,6 +32,7 @@
 | `mandate-outside-window`, `mandate-wrong-currency`, `mandate-wildcard-allowlist` | `scope_violation` | submitter | fail | — |
 | `mandate-cancelled` | `mandate_cancelled` (as proposed) | `issuer` (mandate lifecycle state) | fail | — |
 | `mandate-float-amount` | `forbidden_content` (schema-format violation) | `signer` | fail | — |
+| `mandate-declined-out-of-bounds` (valid mandate + `status: "declined"` over-limit attempt) | `budget_exceeded` (declined status is still a violation — BotVow profile rule, fold of review note #37th) | submitter | fail | — |
 
 **Two things this mapping surfaces for the table:**
 

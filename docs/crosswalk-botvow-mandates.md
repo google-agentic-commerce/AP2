@@ -10,29 +10,29 @@
 
 **A. Record/chain layer (27 `verify` vectors):**
 
-| BotVow family | finding | attribution | disposition |
+|BotVow family|finding|attribution|disposition|
 |---|---|---|---|
-| v01/v02/v03 `valid-*`, `backdated-ts-chain-order` (chain order is seq+prev_hash, not ts) | `valid` | — | pass |
-| `revoke-after-seal`, `later-ts-before-revoke` (pass + revocation reported) | `valid` | — | pass (revocation noted in `native_verdict`) |
-| `tampered-content` (x3) | `tampered_disclosure` | `post_signing` | fail |
-| `tampered-prev-hash` (x2), `truncated-copy-head-mismatch` | `chain_verification_failed` | `post_signing` | fail |
-| `invalid-signature`, `invalid-hybrid-signature` (missing ML-DSA-87 half), `missing-cosignature` (x2) | `missing_signature` | `signer` | fail |
-| `forbidden-own-rules`, `forbidden-rules`, `forbidden-policy-override` | **new: `forbidden_content`** | `signer` | fail |
-| `spec-downgraded` (x2), `mixed-spec` (x2) | **new: `spec_version_mismatch`** | `signer` | fail |
-| `revoked-key-later-entry`, `backdated-entry-after-revoke` | `backdated_entry` (as proposed in my earlier comment) + **new: `revoked_key_used`** | `issuer` | fail |
-| `non-revoke-after-seal` | `scope_violation` (seal closes the chain) | `signer` | fail |
+|v01/v02/v03 `valid-*`, `backdated-ts-chain-order` (chain order is seq+prev_hash, not ts)|`valid`|—|pass|
+|`revoke-after-seal`, `later-ts-before-revoke` (pass + revocation reported)|`valid`|—|pass (revocation noted in `native_verdict`)|
+|`tampered-content` (x3)|`tampered_disclosure`|`post_signing`|fail|
+|`tampered-prev-hash` (x2), `truncated-copy-head-mismatch`|`chain_verification_failed`|`post_signing`|fail|
+|`invalid-signature`, `invalid-hybrid-signature` (missing ML-DSA-87 half), `missing-cosignature` (x2)|`missing_signature`|`signer`|fail|
+|`forbidden-own-rules`, `forbidden-rules`, `forbidden-policy-override`|**new: `forbidden_content`**|`signer`|fail|
+|`spec-downgraded` (x2), `mixed-spec` (x2)|**new: `spec_version_mismatch`**|`signer`|fail|
+|`revoked-key-later-entry`, `backdated-entry-after-revoke`|`backdated_entry` (as proposed in my earlier comment) + **new: `revoked_key_used`**|`issuer`|fail|
+|`non-revoke-after-seal`|`scope_violation` (seal closes the chain)|`signer`|fail|
 
 **B. Mandate layer (9 `check-mandate` vectors):**
 
-| BotVow vector | finding | attribution | disposition | nearest AMEP row |
+|BotVow vector|finding|attribution|disposition|nearest AMEP row|
 |---|---|---|---|---|
-| `mandate-valid` | `valid` | — | pass | preserved rows |
-| `mandate-over-limit` | `budget_exceeded` | submitter (see attribution note) | fail | `sdk-over-range` (violated, blame agent) |
-| `mandate-disallowed-merchant` / `mandate-disallowed-mcc` | `scope_violation` | submitter | fail | payee-not-in-allowed_payees (violated, I2) |
-| `mandate-outside-window`, `mandate-wrong-currency`, `mandate-wildcard-allowlist` | `scope_violation` | submitter | fail | — |
-| `mandate-cancelled` | `mandate_cancelled` (as proposed) | `issuer` (mandate lifecycle state) | fail | — |
-| `mandate-float-amount` | `forbidden_content` (schema-format violation) | `signer` | fail | — |
-| `mandate-declined-out-of-bounds` (valid mandate + `status: "declined"` over-limit attempt) | `budget_exceeded` (declined status is still a violation — BotVow profile rule, fold of review note #37th) | submitter | fail | — |
+|`mandate-valid`|`valid`|—|pass|preserved rows|
+|`mandate-over-limit`|`budget_exceeded`|submitter (see attribution note)|fail|`sdk-over-range` (violated, blame agent)|
+|`mandate-disallowed-merchant` / `mandate-disallowed-mcc`|`scope_violation`|submitter|fail|payee-not-in-allowed_payees (violated, I2)|
+|`mandate-outside-window`, `mandate-wrong-currency`, `mandate-wildcard-allowlist`|`scope_violation`|submitter|fail|—|
+|`mandate-cancelled`|`mandate_cancelled` (as proposed)|`issuer` (mandate lifecycle state)|fail|—|
+|`mandate-float-amount`|`forbidden_content` (schema-format violation)|`signer`|fail|—|
+|`mandate-declined-out-of-bounds` (valid mandate + `status: "declined"` over-limit attempt)|`budget_exceeded` (declined status is still a violation — BotVow profile rule, fold of review note #37th)|submitter|fail|—|
 
 **Two things this mapping surfaces for the table:**
 

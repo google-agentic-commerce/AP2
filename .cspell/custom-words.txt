@@ -185,3 +185,8 @@ XVCJ
 Yapily
 Zalopay
 Zalora
+PISP
+Pisp
+Pisps
+pisp
+SECP

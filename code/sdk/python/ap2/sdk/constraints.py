@@ -8,7 +8,7 @@ by implementing a new evaluator and registering it in the factory function.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from ap2.sdk.generated.open_checkout_mandate import (
     AllowedMerchants,
@@ -180,8 +180,23 @@ def calculate_period_start(now: float, frequency: Frequency) -> float:
             hour=0, minute=0, second=0, microsecond=0
         ) - timedelta(days=dt.weekday())
         return start_dt.timestamp()
+    if frequency == Frequency.BIWEEKLY:
+        # Anchor 14-day periods to the Monday of the epoch week so every
+        # caller derives the same period without mandate-specific state.
+        anchor = date(1969, 12, 29)
+        days_since_anchor = (dt.date() - anchor).days
+        start_dt = dt.replace(
+            hour=0, minute=0, second=0, microsecond=0
+        ) - timedelta(days=days_since_anchor % 14)
+        return start_dt.timestamp()
     if frequency == Frequency.MONTHLY:
         start_dt = dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return start_dt.timestamp()
+    if frequency == Frequency.QUARTERLY:
+        quarter_month = ((dt.month - 1) // 3) * 3 + 1
+        start_dt = dt.replace(
+            month=quarter_month, day=1, hour=0, minute=0, second=0, microsecond=0
+        )
         return start_dt.timestamp()
     if frequency == Frequency.ANNUALLY:
         start_dt = dt.replace(

@@ -309,6 +309,65 @@ def test_temporal_future_iat(user_key, user_public_key, holder):
         )
 
 
+def _temporal_token(user_key, claims_extra):
+    payload = OpenPaymentMandate(
+        constraints=[],
+        cnf=make_cnf(user_key),
+    )
+    claims = payload.model_dump(by_alias=True, exclude_none=True)
+    claims.update(claims_extra)
+    return SDJWTIssuer(
+        user_claims=claims,
+        issuer_key=user_key,
+        extra_header_parameters={'kid': 'user-key-1'},
+    )
+
+
+def test_temporal_future_nbf(user_key, user_public_key, holder):
+    """A token whose nbf is far in the future is rejected."""
+    issuer = _temporal_token(user_key, {'nbf': 9999999999})
+    with pytest.raises(ValueError, match='not yet valid'):
+        holder.verify(
+            token=issuer.sd_jwt_issuance,
+            key_or_provider=user_public_key,
+            payload_type=OpenPaymentMandate,
+        )
+
+
+def test_temporal_nbf_within_clock_skew(user_key, user_public_key):
+    """A token whose nbf is barely in the future passes with 300s skew."""
+    issuer = _temporal_token(user_key, {'nbf': int(time.time()) + 100})
+    payloads = verify_delegate_sd_jwt(
+        tokens=_parse_many([issuer.sd_jwt_issuance]),
+        public_key_provider=lambda _token: user_public_key,
+    )
+    assert len(payloads) == 1
+
+
+@pytest.mark.parametrize(
+    'claims_extra',
+    [
+        {'exp': True},
+        {'iat': False},
+        {'nbf': True},
+        {'nbf': 'soon'},
+        {'exp': float('nan')},
+    ],
+    ids=['bool-exp', 'bool-iat', 'bool-nbf', 'string-nbf', 'nan-exp'],
+)
+def test_temporal_malformed_time_claims(
+    user_key, user_public_key, holder, claims_extra
+):
+    """Boolean, string, and non-finite time claims are rejected by type."""
+    issuer = _temporal_token(user_key, claims_extra)
+    with pytest.raises(ValueError, match='invalid'):
+        holder.verify(
+            token=issuer.sd_jwt_issuance,
+            key_or_provider=user_public_key,
+            payload_type=OpenPaymentMandate,
+        )
+
+
 def test_temporal_clock_skew_within_tolerance(
     user_key,
     user_public_key,

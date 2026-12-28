@@ -169,7 +169,10 @@ func generateProductsWithLLM(query string, updater *common.TaskUpdater, storage 
 			Category:    "Generated",
 		}
 
-		singleProductCart := storage.CreateCartMandate([]Product{product})
+		singleProductCart, err := storage.CreateCartMandate([]Product{product})
+		if err != nil {
+			return fmt.Errorf("failed to create cart mandate: %w", err)
+		}
 		updater.AddArtifact([]common.Part{
 			{
 				Kind: "data",
@@ -221,12 +224,12 @@ func UpdateCart(dataParts []map[string]interface{}, updater *common.TaskUpdater)
 
 	shippingCost := types.PaymentItem{
 		Label:        "Shipping",
-		Amount:       types.PaymentCurrencyAmount{Currency: "USD", Value: 2.00},
+		Amount:       types.PaymentCurrencyAmount{Currency: "USD", Value: "2.00"},
 		RefundPeriod: 30,
 	}
 	taxCost := types.PaymentItem{
 		Label:        "Tax",
-		Amount:       types.PaymentCurrencyAmount{Currency: "USD", Value: 1.50},
+		Amount:       types.PaymentCurrencyAmount{Currency: "USD", Value: "1.50"},
 		RefundPeriod: 30,
 	}
 
@@ -236,9 +239,10 @@ func UpdateCart(dataParts []map[string]interface{}, updater *common.TaskUpdater)
 		taxCost,
 	)
 
-	var newTotal float64
-	for _, item := range cartMandate.Contents.PaymentRequest.Details.DisplayItems {
-		newTotal += item.Amount.Value
+	newTotal, err := sumItems(cartMandate.Contents.PaymentRequest.Details.DisplayItems)
+	if err != nil {
+		updater.Failed(fmt.Sprintf("Failed to calculate cart total: %v", err))
+		return err
 	}
 	cartMandate.Contents.PaymentRequest.Details.Total.Amount.Value = newTotal
 

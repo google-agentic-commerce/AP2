@@ -160,26 +160,29 @@ func (s *Storage) SearchProducts(query string) []Product {
 	return matchingProducts
 }
 
-func (s *Storage) CreateCartMandate(products []Product) *types.CartMandate {
+func (s *Storage) CreateCartMandate(products []Product) (*types.CartMandate, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	cartID := uuid.New().String()
 
 	var displayItems []types.PaymentItem
-	var total float64
 
 	for _, product := range products {
 		item := types.PaymentItem{
 			Label: product.Name,
 			Amount: types.PaymentCurrencyAmount{
 				Currency: "USD",
-				Value:    product.Price,
+				Value:    formatPrice(product.Price),
 			},
 			RefundPeriod: 30,
 		}
 		displayItems = append(displayItems, item)
-		total += product.Price
+	}
+
+	total, err := sumItems(displayItems)
+	if err != nil {
+		return nil, err
 	}
 
 	cartMandate := &types.CartMandate{
@@ -212,7 +215,7 @@ func (s *Storage) CreateCartMandate(products []Product) *types.CartMandate {
 	}
 
 	s.cartMandates[cartID] = cartMandate
-	return cartMandate
+	return cartMandate, nil
 }
 
 func (s *Storage) GetCartMandate(cartID string) *types.CartMandate {

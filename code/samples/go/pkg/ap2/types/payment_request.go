@@ -14,11 +14,53 @@
 
 package types
 
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+)
+
 const PaymentMethodDataDataKey = "payment_request.PaymentMethodData"
 
+// validMonetaryValue is the W3C "valid decimal monetary value" grammar.
+var validMonetaryValue = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
+
+// PaymentCurrencyAmount is a monetary amount. Value is a decimal string such as
+// "19.99", so that amounts are exchanged exactly rather than as floating point.
+//
+// Specification:
+// https://www.w3.org/TR/payment-request/#dom-paymentcurrencyamount
 type PaymentCurrencyAmount struct {
-	Currency string  `json:"currency"`
-	Value    float64 `json:"value"`
+	Currency string `json:"currency"`
+	Value    string `json:"value"`
+}
+
+// UnmarshalJSON also accepts a JSON number for value, because peers built on
+// earlier versions of these types send one. Marshaling always writes a string.
+func (a *PaymentCurrencyAmount) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Currency string          `json:"currency"`
+		Value    json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	var value string
+	if len(raw.Value) > 0 && raw.Value[0] == '"' {
+		if err := json.Unmarshal(raw.Value, &value); err != nil {
+			return err
+		}
+	} else {
+		value = string(raw.Value)
+	}
+	if !validMonetaryValue.MatchString(value) {
+		return fmt.Errorf("invalid monetary value %q", value)
+	}
+
+	a.Currency = raw.Currency
+	a.Value = value
+	return nil
 }
 
 type PaymentItem struct {

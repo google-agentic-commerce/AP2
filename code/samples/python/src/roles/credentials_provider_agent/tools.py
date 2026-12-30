@@ -197,10 +197,11 @@ async def handle_signed_payment_mandate(
   """Handles a signed payment mandate SD-JWT.
 
   Verifies the SD-JWT, extracts the transaction_id, and binds it to the
-  user's payment token in storage.
+  payment credential token presented with the mandate in storage.
 
   Args:
-    data_parts: DataPart contents with ``ap2.mandates.PaymentMandateSdJwt``.
+    data_parts: DataPart contents with ``ap2.mandates.PaymentMandateSdJwt``
+      and the ``payment_credential_token`` issued for this payment.
     updater: The TaskUpdater instance for updating the task state.
     current_task: The current task if there is one.
   """
@@ -210,8 +211,16 @@ async def handle_signed_payment_mandate(
   if not payment_mandate_sdjwt:
     raise ValueError("Missing PaymentMandate SD-JWT")
 
+  payment_credential_token = message_utils.find_data_part(
+      "payment_credential_token", data_parts
+  )
+  if not payment_credential_token:
+    raise ValueError(
+        "Missing payment credential token to bind the payment mandate to"
+    )
+
   mandate = _verify_payment_mandate(payment_mandate_sdjwt)
-  account_manager.update_token_by_transaction_id(mandate.transaction_id)
+  account_manager.update_token(payment_credential_token, mandate.transaction_id)
   await updater.complete()
 
 

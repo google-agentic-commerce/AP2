@@ -6,6 +6,14 @@ from typing import Any
 
 import pytest
 
+from ap2.sdk.generated.open_checkout_mandate import (
+    Item as AcceptableItem,
+)
+from ap2.sdk.generated.open_checkout_mandate import (
+    LineItemRequirements,
+    LineItems,
+)
+from ap2.sdk.generated.open_payment_mandate import PaymentReference
 from ap2.sdk.generated.payment_mandate import PaymentMandate
 from ap2.sdk.generated.types.amount import Amount
 from ap2.sdk.generated.types.checkout import Checkout, Status
@@ -85,6 +93,28 @@ def make_cnf(key: Any) -> dict[str, Any]:
     if isinstance(key, ec.EllipticCurvePublicKey):
         return {'jwk': ec_key_to_jwk(key).model_dump(exclude_none=True)}
     raise TypeError(f'Unsupported key type for make_cnf: {type(key)}')
+
+
+def sample_payment_reference(
+    conditional_transaction_id: str = 'open_checkout_hash',
+) -> PaymentReference:
+    """Build the ``payment.reference`` constraint an open Payment Mandate requires."""
+    return PaymentReference(
+        conditional_transaction_id=conditional_transaction_id
+    )
+
+
+def sample_line_items() -> LineItems:
+    """Build a ``checkout.line_items`` constraint for an open Checkout Mandate."""
+    return LineItems(
+        items=[
+            LineItemRequirements(
+                id='line_1',
+                acceptable_items=[AcceptableItem(id='sku-1', title='Item')],
+                quantity=1,
+            )
+        ]
+    )
 
 
 def sample_payment_mandate(**overrides):

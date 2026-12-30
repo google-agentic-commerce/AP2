@@ -20,7 +20,11 @@ from ap2.sdk.sdjwt import (
     sd_jwt,
 )
 from ap2.sdk.utils import b64url_encode
-from ap2.tests.conftest import fake_sd_jwt, make_cnf
+from ap2.tests.conftest import (
+    fake_sd_jwt,
+    make_cnf,
+    sample_payment_reference,
+)
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
@@ -197,7 +201,8 @@ def test_create_picks_up_sd_annotations(issuer_key, issuer_public_key):
     """``sd=None`` auto-derives SD metadata from the model's annotations."""
     dummy_key = ec.generate_private_key(ec.SECP256R1())
     model = OpenPaymentMandate(
-        constraints=[], cnf=make_cnf(dummy_key.public_key())
+        constraints=[sample_payment_reference()],
+        cnf=make_cnf(dummy_key.public_key()),
     )
     issuer = sd_jwt.create(payload=model, issuer_key=issuer_key)
     resolved = sd_jwt.verify(issuer.sd_jwt_issuance, issuer_public_key)

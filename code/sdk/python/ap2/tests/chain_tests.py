@@ -29,6 +29,7 @@ from ap2.tests.conftest import (
     fake_sd_jwt,
     make_cnf,
     sample_payment_mandate,
+    sample_payment_reference,
 )
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -157,7 +158,7 @@ def test_verify_single_token_with_key(user_key, user_public_key):
     token = client.create(
         payloads=[
             OpenPaymentMandate(
-                constraints=[],
+                constraints=[sample_payment_reference()],
                 cnf=make_cnf(user_key),
             )
         ],
@@ -177,7 +178,7 @@ def test_verify_single_token_wrong_key(user_key):
     token = client.create(
         payloads=[
             OpenPaymentMandate(
-                constraints=[],
+                constraints=[sample_payment_reference()],
                 cnf=make_cnf(user_key),
             )
         ],
@@ -205,7 +206,7 @@ def test_delegation_chain_cnf_binding(
     open_tok = client.create(
         payloads=[
             OpenPaymentMandate(
-                constraints=[],
+                constraints=[sample_payment_reference()],
                 cnf=make_cnf(agent_key),
             )
         ],
@@ -241,7 +242,7 @@ def test_delegation_chain_cnf_mismatch(
     open_tok = client.create(
         payloads=[
             OpenPaymentMandate(
-                constraints=[],
+                constraints=[sample_payment_reference()],
                 cnf=make_cnf(agent_key),
             )
         ],
@@ -268,7 +269,7 @@ def test_delegation_chain_cnf_mismatch(
 def test_temporal_expired_token(user_key, user_public_key, holder):
     """A token whose exp is in the distant past is rejected."""
     payload = OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(user_key),
     )
     claims = payload.model_dump(by_alias=True, exclude_none=True)
@@ -290,7 +291,7 @@ def test_temporal_expired_token(user_key, user_public_key, holder):
 def test_temporal_future_iat(user_key, user_public_key, holder):
     """A token whose iat is far in the future is rejected."""
     payload = OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(user_key),
     )
     claims = payload.model_dump(by_alias=True, exclude_none=True)
@@ -317,7 +318,7 @@ def test_temporal_clock_skew_within_tolerance(
     """A token expired barely in the past passes with default 300s skew."""
     now = int(time.time())
     payload = OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(user_key),
     )
     claims = payload.model_dump(by_alias=True, exclude_none=True)
@@ -345,7 +346,7 @@ def test_delegation_chain_selective_disclosure(
     client = MandateClient()
 
     payload = OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(agent_key),
         payment_amount=Amount(amount=1000, currency='USD'),
         payee=Merchant(name='Shop', id='s-1'),
@@ -518,7 +519,7 @@ def test_three_step_bank_sa_cp_merchant_flow():
     # Step 1 — Bank issues open mandate bound to SA's key.
     bank_segment = sd_jwt.create(
         payload=OpenPaymentMandate(
-            constraints=[],
+            constraints=[sample_payment_reference()],
             cnf=make_cnf(sa_pub),
             payment_amount=Amount(amount=2500, currency='USD'),
             payee=Merchant(id='m-1', name='Shop'),
@@ -532,7 +533,9 @@ def test_three_step_bank_sa_cp_merchant_flow():
     sa_segment = kb_sd_jwt.create(
         prev_token=_parse(bank_segment),
         holder_key=sa_key,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(cp_pub)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(cp_pub)
+        ),
         aud='cp-agent',
         nonce='cp-nonce-123',
     ).sd_jwt_issuance

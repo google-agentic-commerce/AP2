@@ -15,6 +15,7 @@ from ap2.sdk.constraints import (
 from ap2.sdk.generated.checkout_mandate import CheckoutMandate
 from ap2.sdk.generated.open_checkout_mandate import (
     AllowedMerchants,
+    LineItems,
     OpenCheckoutMandate,
 )
 from ap2.sdk.generated.open_payment_mandate import (
@@ -33,7 +34,12 @@ from ap2.sdk.generated.types.jwk import JsonWebKey
 from ap2.sdk.generated.types.merchant import Merchant
 from ap2.sdk.generated.types.payment_instrument import PaymentInstrument
 from ap2.sdk.utils import ec_key_to_jwk
-from ap2.tests.conftest import make_checkout_jwt
+from ap2.tests.conftest import (
+    make_checkout_jwt,
+    make_line_item,
+    sample_line_items,
+    sample_payment_reference,
+)
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
@@ -48,16 +54,33 @@ _CNF: JsonWebKey = {
 }
 
 
+_OPEN_CHECKOUT_HASH = 'open_checkout_hash'
+
+
 def _open_payment(**kw):
-    defaults = dict(constraints=[], cnf=_CNF)
+    """Build an open Payment Mandate; adds the required payment.reference."""
+    constraints = list(kw.pop('constraints', []))
+    if not any(isinstance(c, PaymentReference) for c in constraints):
+        constraints.append(sample_payment_reference())
+    defaults = dict(constraints=constraints, cnf=_CNF)
     defaults.update(kw)
     return OpenPaymentMandate(**defaults)
 
 
 def _open_checkout(**kw):
-    defaults = dict(constraints=[], cnf=_CNF)
+    """Build an open Checkout Mandate; adds the required line_items."""
+    constraints = list(kw.pop('constraints', []))
+    if not any(isinstance(c, LineItems) for c in constraints):
+        constraints.append(sample_line_items())
+    defaults = dict(constraints=constraints, cnf=_CNF)
     defaults.update(kw)
     return OpenCheckoutMandate(**defaults)
+
+
+def _check_payment_constraints(open_mandate, closed_payment, **kw):
+    """check_payment_constraints bound to the fixture open checkout hash."""
+    kw.setdefault('open_checkout_hash', _OPEN_CHECKOUT_HASH)
+    return check_payment_constraints(open_mandate, closed_payment, **kw)
 
 
 def _closed_payment(**kw):
@@ -73,6 +96,8 @@ def _closed_payment(**kw):
 
 def _checkout(merchant=None, line_items=None, **kw):
     """Build a Checkout object via CheckoutMandateChain."""
+    if line_items is None:
+        line_items = [make_line_item('sku-1', 'Item', quantity=1)]
     checkout_jwt = make_checkout_jwt(
         merchant=merchant,
         line_items=line_items,
@@ -155,9 +180,9 @@ def test_merchant_no_match(candidate, target):
 # ── check_payment_constraints – empty constraints ────────────────────────
 
 
-def test_payment_empty_constraints():
-    """Empty constraints list produces no violations."""
-    violations = check_payment_constraints(
+def test_payment_only_required_reference_passes():
+    """A mandate with only the required payment.reference has no violations."""
+    violations = _check_payment_constraints(
         _open_payment(),
         _closed_payment(),
     )
@@ -169,7 +194,7 @@ def test_payment_empty_constraints():
 
 def test_payment_amount_below_min():
     """Amount below minimum is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(
@@ -187,7 +212,7 @@ def test_payment_amount_below_min():
 
 def test_payment_amount_above_max():
     """Amount above maximum is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(
@@ -205,7 +230,7 @@ def test_payment_amount_above_max():
 
 def test_payment_amount_currency_mismatch():
     """Currency mismatch between constraint and payment is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(max=50000, currency='USD'),
@@ -218,7 +243,7 @@ def test_payment_amount_currency_mismatch():
 
 def test_payment_amount_no_min():
     """When min is absent, only max is checked."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(max=2000, currency='USD'),
@@ -245,7 +270,7 @@ def test_payment_amount_boundary_passes(
     constraint_min, constraint_max, payment_amount
 ):
     """Amount at or within boundary values passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(
@@ -267,7 +292,7 @@ def test_payment_amount_boundary_passes(
 
 def test_payment_allowed_payee_match_by_id():
     """Payee matching by id passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPayees(
@@ -282,7 +307,7 @@ def test_payment_allowed_payee_match_by_id():
 
 def test_payment_allowed_payee_not_in_list():
     """Payee not in allowed list is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPayees(
@@ -297,7 +322,7 @@ def test_payment_allowed_payee_not_in_list():
 
 def test_payment_multiple_constraints():
     """Multiple constraints are all evaluated."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AmountRange(max=500, currency='USD'),
@@ -320,7 +345,7 @@ def test_payment_multiple_constraints():
 
 def test_payment_reference_match():
     """Payment reference matching passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 PaymentReference(
@@ -336,7 +361,7 @@ def test_payment_reference_match():
 
 def test_payment_reference_mismatch():
     """Payment reference mismatch is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 PaymentReference(
@@ -376,7 +401,7 @@ def test_payment_reference_missing_context():
 
 def test_payment_allowed_payment_instrument_match():
     """Instrument in allowed list passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPaymentInstruments(
@@ -395,7 +420,7 @@ def test_payment_allowed_payment_instrument_match():
 
 def test_payment_allowed_payment_instrument_mismatch():
     """Instrument not listed is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPaymentInstruments(
@@ -417,7 +442,7 @@ def test_payment_allowed_payment_instrument_mismatch():
 
 def test_payment_budget_within_limit():
     """Amount within budget passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 Budget(max=15.0, currency='USD'),  # 1500 cents
@@ -431,7 +456,7 @@ def test_payment_budget_within_limit():
 
 def test_payment_budget_exceeds_limit():
     """Amount exceeding budget is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 Budget(max=5.0, currency='USD'),  # 500 cents
@@ -445,7 +470,7 @@ def test_payment_budget_exceeds_limit():
 
 def test_payment_budget_cumulative_exceeds_limit():
     """Cumulative amount exceeding budget is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 Budget(max=15.0, currency='USD'),  # 1500 cents
@@ -464,7 +489,7 @@ def test_payment_budget_cumulative_exceeds_limit():
 
 def test_payment_budget_currency_mismatch():
     """Currency mismatch in budget is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 Budget(max=10.0, currency='EUR'),
@@ -477,7 +502,7 @@ def test_payment_budget_currency_mismatch():
 
 def test_payment_budget_missing_context():
     """Budget fails if context is missing."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 Budget(max=10.0, currency='USD'),
@@ -497,7 +522,7 @@ def test_payment_budget_missing_context():
 
 def test_payment_execution_date_within_window():
     """Execution date within window passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 ExecutionDate(not_before='2025-01-01', not_after='2025-12-31'),
@@ -510,7 +535,7 @@ def test_payment_execution_date_within_window():
 
 def test_payment_execution_date_before_window():
     """Execution date before window is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 ExecutionDate(not_before='2025-01-01', not_after='2025-12-31'),
@@ -523,7 +548,7 @@ def test_payment_execution_date_before_window():
 
 def test_payment_execution_date_after_window():
     """Execution date after window is a violation."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 ExecutionDate(not_before='2025-01-01', not_after='2025-12-31'),
@@ -536,7 +561,7 @@ def test_payment_execution_date_after_window():
 
 def test_payment_execution_date_missing_passes():
     """Missing execution date (immediate) passes."""
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 ExecutionDate(not_before='2025-01-01', not_after='2025-12-31'),
@@ -554,7 +579,7 @@ def test_payment_allowed_pisp_match():
     """PISP in allowed list passes."""
     from ap2.sdk.generated.types.pisp import PISP
 
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPisps(
@@ -583,7 +608,7 @@ def test_payment_allowed_pisp_mismatch():
     """PISP not in allowed list is a violation."""
     from ap2.sdk.generated.types.pisp import PISP
 
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPisps(
@@ -612,7 +637,7 @@ def test_payment_allowed_pisp_missing():
     """Missing PISP when AllowedPisps constraint is present is a violation."""
     from ap2.sdk.generated.types.pisp import PISP
 
-    violations = check_payment_constraints(
+    violations = _check_payment_constraints(
         _open_payment(
             constraints=[
                 AllowedPisps(
@@ -692,8 +717,8 @@ def test_preset_claims_not_set_passes():
 # ── check_checkout_constraints – empty ───────────────────────────────────
 
 
-def test_checkout_empty_constraints():
-    """Empty constraints list produces no violations."""
+def test_checkout_only_required_line_items_passes():
+    """A mandate with only the required line_items has no violations."""
     violations = check_checkout_constraints(
         _open_checkout(),
         _checkout(),

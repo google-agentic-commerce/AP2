@@ -51,6 +51,8 @@ def main():
             '--field-extra-keys',
             'x-selectively-disclosable-field',
             'x-selectively-disclosable-array',
+            '--validators',
+            str(script_dir / 'validators.json'),
         ]
 
         print(f'Generating models into {output_dir}...')

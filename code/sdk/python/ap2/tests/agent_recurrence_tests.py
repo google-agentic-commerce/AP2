@@ -19,6 +19,7 @@ from ap2.sdk.generated.types.jwk import JsonWebKey
 from ap2.sdk.generated.types.merchant import Merchant
 from ap2.sdk.generated.types.payment_instrument import PaymentInstrument
 from ap2.sdk.utils import ec_key_to_jwk
+from ap2.tests.conftest import sample_payment_reference
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
@@ -28,8 +29,12 @@ _CNF: JsonWebKey = {
 }
 
 
+_OPEN_CHECKOUT_HASH = 'open_checkout_hash'
+
+
 def _open_payment(**kw):
-    defaults = dict(constraints=[], cnf=_CNF)
+    constraints = [*kw.pop('constraints', []), sample_payment_reference()]
+    defaults = dict(constraints=constraints, cnf=_CNF)
     defaults.update(kw)
     return OpenPaymentMandate(**defaults)
 
@@ -57,6 +62,7 @@ def test_payment_agent_recurrence_no_state():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(total_uses=0, total_amount=0),
     )
     assert violations == []
@@ -74,6 +80,7 @@ def test_payment_agent_recurrence_under_limit():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(
             total_uses=1, total_amount=1000, last_used_date=time.time()
         ),
@@ -93,6 +100,7 @@ def test_payment_agent_recurrence_over_limit():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(
             total_uses=1, total_amount=1000, last_used_date=time.time()
         ),
@@ -114,6 +122,7 @@ def test_payment_agent_recurrence_absent_limit():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(
             total_uses=100, total_amount=1000, last_used_date=time.time()
         ),
@@ -132,6 +141,7 @@ def test_payment_agent_recurrence_requires_amount():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(total_uses=0, total_amount=0),
     )
     assert any(
@@ -152,6 +162,7 @@ def test_payment_agent_recurrence_requires_budget():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=MandateContext(total_uses=0, total_amount=0),
     )
     assert any(
@@ -172,6 +183,7 @@ def test_payment_agent_recurrence_missing_context():
             ]
         ),
         _closed_payment(),
+        open_checkout_hash=_OPEN_CHECKOUT_HASH,
         mandate_context=None,
     )
     assert any(

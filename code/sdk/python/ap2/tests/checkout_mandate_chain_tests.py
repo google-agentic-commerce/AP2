@@ -14,7 +14,12 @@ from ap2.sdk.generated.open_checkout_mandate import (
     Item as MandateItem,
 )
 from ap2.sdk.generated.types.merchant import Merchant
-from ap2.tests.conftest import make_checkout_jwt, make_cnf, make_line_item
+from ap2.tests.conftest import (
+    make_checkout_jwt,
+    make_cnf,
+    make_line_item,
+    sample_line_items,
+)
 from cryptography.hazmat.primitives.asymmetric import ec
 
 
@@ -38,6 +43,7 @@ def test_checkout_chain_verify_constraint_violation():
                 AllowedMerchants(
                     allowed=[Merchant(id='m-1', name='Good Store')],
                 ),
+                sample_line_items(),
             ],
             cnf=make_cnf(_DUMMY_KEY.public_key()),
         ),
@@ -56,10 +62,25 @@ def test_checkout_chain_hash_mismatch():
     expected_hash = 'expected_hash'
     checkout_jwt = make_checkout_jwt(
         merchant=Merchant(id='m-1', name='Good Store'),
+        line_items=[
+            make_line_item('item-1', 'Widget', quantity=1, unit_price=1000),
+        ],
     )
     payloads = [
         OpenCheckoutMandate(
-            constraints=[],
+            constraints=[
+                LineItems(
+                    items=[
+                        LineItemRequirements(
+                            id='req-1',
+                            acceptable_items=[
+                                MandateItem(id='item-1', title='Widget')
+                            ],
+                            quantity=1,
+                        ),
+                    ]
+                ),
+            ],
             cnf=make_cnf(_DUMMY_KEY.public_key()),
         ),
         CheckoutMandate(
@@ -85,7 +106,19 @@ def test_full_checkout_end_to_end(
     open_tok = holder.create(
         payloads=[
             OpenCheckoutMandate(
-                constraints=[],
+                constraints=[
+                    LineItems(
+                        items=[
+                            LineItemRequirements(
+                                id='req-1',
+                                acceptable_items=[
+                                    MandateItem(id='item-1', title='Widget')
+                                ],
+                                quantity=1,
+                            ),
+                        ]
+                    ),
+                ],
                 cnf=make_cnf(agent_key),
             )
         ],
@@ -158,7 +191,8 @@ def test_checkout_fields_parsed():
     )
     chain = CheckoutMandateChain(
         open_mandate=OpenCheckoutMandate(
-            constraints=[], cnf=make_cnf(_DUMMY_KEY.public_key())
+            constraints=[sample_line_items()],
+            cnf=make_cnf(_DUMMY_KEY.public_key()),
         ),
         closed_mandate=CheckoutMandate(
             checkout_jwt=checkout_jwt, checkout_hash='h'

@@ -8,7 +8,11 @@ from ap2.sdk.generated.open_payment_mandate import (
 )
 from ap2.sdk.generated.types.amount import Amount
 from ap2.sdk.payment_mandate_chain import PaymentMandateChain
-from ap2.tests.conftest import make_cnf, sample_payment_mandate
+from ap2.tests.conftest import (
+    make_cnf,
+    sample_payment_mandate,
+    sample_payment_reference,
+)
 
 
 def test_payment_chain_constraint_violation(
@@ -26,6 +30,7 @@ def test_payment_chain_constraint_violation(
                         currency='USD',
                         max=5000,
                     ),
+                    sample_payment_reference(),
                 ],
                 cnf=make_cnf(agent_key),
             )
@@ -67,7 +72,12 @@ def test_payment_chain_transaction_id_mismatch(
 ):
     """Payment mandate rejected if expected transaction ID doesn't match."""
     open_tok = holder.create(
-        payloads=[OpenPaymentMandate(constraints=[], cnf=make_cnf(agent_key))],
+        payloads=[
+            OpenPaymentMandate(
+                constraints=[sample_payment_reference()],
+                cnf=make_cnf(agent_key),
+            )
+        ],
         issuer_key=user_key,
     )
     tok_chain = holder.present(
@@ -83,7 +93,10 @@ def test_payment_chain_transaction_id_mismatch(
     )
     chain = PaymentMandateChain.parse(payloads)
 
-    violations = chain.verify(expected_transaction_id='tx_expected')
+    violations = chain.verify(
+        expected_transaction_id='tx_expected',
+        expected_open_checkout_hash='open_checkout_hash',
+    )
     assert len(violations) == 1
     assert 'Payment transaction_id mismatch' in violations[0]
 
@@ -98,7 +111,7 @@ def test_full_payment_end_to_end(
     open_tok = holder.create(
         payloads=[
             OpenPaymentMandate(
-                constraints=[],
+                constraints=[sample_payment_reference()],
                 cnf=make_cnf(agent_key),
             )
         ],
@@ -117,7 +130,7 @@ def test_full_payment_end_to_end(
         key_or_provider=lambda _token: user_public_key,
     )
     chain = PaymentMandateChain.parse(payloads)
-    violations = chain.verify()
+    violations = chain.verify(expected_open_checkout_hash='open_checkout_hash')
     assert violations == []
     assert chain.open_mandate.vct == 'mandate.payment.open.1'
     assert chain.closed_mandate.transaction_id == 'tx_1'

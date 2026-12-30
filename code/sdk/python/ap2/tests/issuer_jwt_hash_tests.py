@@ -22,7 +22,11 @@ from ap2.sdk.generated.types.merchant import Merchant
 from ap2.sdk.mandate import MandateClient
 from ap2.sdk.sdjwt import kb_sd_jwt, parse_token, sd_jwt
 from ap2.sdk.utils import b64url_decode
-from ap2.tests.conftest import make_cnf, sample_payment_mandate
+from ap2.tests.conftest import (
+    make_cnf,
+    sample_payment_mandate,
+    sample_payment_reference,
+)
 from cryptography.hazmat.primitives.asymmetric import ec
 from jwcrypto.jwk import JWK
 
@@ -46,7 +50,7 @@ def _parse(token: str):
 def _bank_open_with_sd(sa_pub: JWK) -> OpenPaymentMandate:
     """Bank issues an open mandate with amount & payee as SD fields."""
     return OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(sa_pub),
         payment_amount=Amount(amount=1000, currency='USD'),
         payee=Merchant(id='m-1', name='Shop'),
@@ -113,7 +117,9 @@ def _build_three_hop_chain(
     sa = kb_sd_jwt.create(
         prev_token=_parse(bank),
         holder_key=sa_key,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(cp_pub)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(cp_pub)
+        ),
         aud=sa_to_cp_aud,
         nonce=sa_to_cp_nonce,
         hash_mode=hash_mode,

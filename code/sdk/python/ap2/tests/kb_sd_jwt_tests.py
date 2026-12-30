@@ -19,7 +19,11 @@ from ap2.sdk.sdjwt import (
     parse_token,
     sd_jwt,
 )
-from ap2.tests.conftest import make_cnf, sample_payment_mandate
+from ap2.tests.conftest import (
+    make_cnf,
+    sample_payment_mandate,
+    sample_payment_reference,
+)
 from jwcrypto.jwk import JWK
 
 
@@ -57,7 +61,9 @@ def _verify(token: str, prev_token: str, prev_issuer_key: JWK, **kwargs):
 def _root_open(issuer_key, holder_jwk) -> str:
     """Helper: sign a root OpenPaymentMandate with ``holder_jwk`` bound to cnf."""
     return sd_jwt.create(
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(holder_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(holder_jwk)
+        ),
         issuer_key=issuer_key,
     ).sd_jwt_issuance
 
@@ -162,7 +168,9 @@ def test_create_infers_intermediate_from_cnf(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='a',
         nonce='n',
     )
@@ -193,7 +201,9 @@ def test_verify_accepts_intermediate_typ(issuer_key):
     intermediate = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='a',
         nonce='n',
     )

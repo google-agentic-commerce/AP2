@@ -11,7 +11,7 @@ from ap2.sdk.generated.types.amount import Amount
 from ap2.sdk.generated.types.merchant import Merchant
 from ap2.sdk.generated.types.payment_instrument import PaymentInstrument
 from ap2.sdk.mandate import MandateClient
-from ap2.tests.conftest import make_cnf
+from ap2.tests.conftest import make_cnf, sample_payment_reference
 from jwcrypto.jwk import JWK
 
 
@@ -30,7 +30,7 @@ def test_present_closed_mandate_omits_kb_jwt(issuer_key):
     # 1. Create an Open Mandate
     holder_key = JWK.generate(kty='EC', crv='P-256')
     open_payload = OpenPaymentMandate(
-        constraints=[],
+        constraints=[sample_payment_reference()],
         cnf=make_cnf(holder_key),
     )
     open_jwt = client.create(
@@ -72,12 +72,14 @@ def test_present_open_mandate_requires_aud_and_nonce(issuer_key):
     """present() with a non-closed payload raises ValueError if aud or nonce is missing."""
     client = MandateClient()
     holder_key = JWK.generate(kty='EC', crv='P-256')
-    open_payload = OpenPaymentMandate(constraints=[], cnf=make_cnf(holder_key))
+    open_payload = OpenPaymentMandate(
+        constraints=[sample_payment_reference()], cnf=make_cnf(holder_key)
+    )
     open_jwt = client.create(payloads=[open_payload], issuer_key=issuer_key)
 
     next_key = JWK.generate(kty='EC', crv='P-256')
     delegation_payload = OpenPaymentMandate(
-        constraints=[], cnf=make_cnf(next_key)
+        constraints=[sample_payment_reference()], cnf=make_cnf(next_key)
     )
 
     with pytest.raises(
@@ -116,7 +118,9 @@ def test_present_closed_mandate_injects_binding_claims_when_provided(
     """
     client = MandateClient()
     holder_key = JWK.generate(kty='EC', crv='P-256')
-    open_payload = OpenPaymentMandate(constraints=[], cnf=make_cnf(holder_key))
+    open_payload = OpenPaymentMandate(
+        constraints=[sample_payment_reference()], cnf=make_cnf(holder_key)
+    )
     open_jwt = client.create(payloads=[open_payload], issuer_key=issuer_key)
 
     closed_payload = PaymentMandate(
@@ -146,7 +150,9 @@ def test_present_closed_mandate_omits_binding_claims_when_not_provided(
     """Closed mandate KB-SD-JWT requires and includes aud/nonce."""
     client = MandateClient()
     holder_key = JWK.generate(kty='EC', crv='P-256')
-    open_payload = OpenPaymentMandate(constraints=[], cnf=make_cnf(holder_key))
+    open_payload = OpenPaymentMandate(
+        constraints=[sample_payment_reference()], cnf=make_cnf(holder_key)
+    )
     open_jwt = client.create(payloads=[open_payload], issuer_key=issuer_key)
 
     closed_payload = PaymentMandate(

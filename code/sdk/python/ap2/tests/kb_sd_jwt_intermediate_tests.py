@@ -19,7 +19,11 @@ from ap2.sdk.sdjwt import (
     parse_token,
     sd_jwt,
 )
-from ap2.tests.conftest import make_cnf, sample_payment_mandate
+from ap2.tests.conftest import (
+    make_cnf,
+    sample_payment_mandate,
+    sample_payment_reference,
+)
 from jwcrypto.jwk import JWK
 
 
@@ -57,7 +61,9 @@ def _verify(token: str, prev_token: str, prev_issuer_key: JWK, **kwargs):
 def _root_open(issuer_key, holder_jwk) -> str:
     """Helper: sign a root OpenPaymentMandate with ``holder_jwk`` bound to cnf."""
     return sd_jwt.create(
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(holder_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(holder_jwk)
+        ),
         issuer_key=issuer_key,
     ).sd_jwt_issuance
 
@@ -74,7 +80,9 @@ def test_create_sets_typ_and_binding(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='https://cp-agent.example',
         nonce='n1',
     )
@@ -97,7 +105,9 @@ def test_create_hash_mode_issuer_jwt_hash(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='aud',
         nonce='nonce',
         hash_mode='issuer_jwt_hash',
@@ -117,7 +127,9 @@ def test_verify_accepts_valid_hop(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='aud',
         nonce='nonce',
     )
@@ -134,7 +146,9 @@ def test_verify_accepts_issuer_jwt_hash_mode(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='aud',
         nonce='nonce',
         hash_mode='issuer_jwt_hash',
@@ -164,7 +178,9 @@ def test_create_requires_aud_and_nonce(issuer_key):
     holder = JWK.generate(kty='EC', crv='P-256')
     prev = _root_open(issuer_key, holder)
     next_jwk = JWK.generate(kty='EC', crv='P-256')
-    payload = OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk))
+    payload = OpenPaymentMandate(
+        constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+    )
     with pytest.raises(ValueError, match='aud and nonce'):
         _create(
             prev_token=prev,
@@ -187,7 +203,9 @@ def test_create_rejects_invalid_hash_mode(issuer_key):
     holder = JWK.generate(kty='EC', crv='P-256')
     prev = _root_open(issuer_key, holder)
     next_jwk = JWK.generate(kty='EC', crv='P-256')
-    payload = OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk))
+    payload = OpenPaymentMandate(
+        constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+    )
     with pytest.raises(ValueError, match='hash_mode'):
         _create(
             prev_token=prev,
@@ -207,7 +225,9 @@ def test_verify_rejects_wrong_key(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=wrong_holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='a',
         nonce='n',
     )
@@ -231,7 +251,9 @@ def test_verify_rejects_binding_mismatch(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='a',
         nonce='n',
     )
@@ -248,7 +270,9 @@ def test_verify_rejects_aud_mismatch(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='correct',
         nonce='n',
     )
@@ -263,7 +287,9 @@ def test_verify_rejects_nonce_mismatch(issuer_key):
     result = _create(
         prev_token=prev,
         holder_key=holder,
-        payload=OpenPaymentMandate(constraints=[], cnf=make_cnf(next_jwk)),
+        payload=OpenPaymentMandate(
+            constraints=[sample_payment_reference()], cnf=make_cnf(next_jwk)
+        ),
         aud='a',
         nonce='correct',
     )

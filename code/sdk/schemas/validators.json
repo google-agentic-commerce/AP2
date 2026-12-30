@@ -1,0 +1,20 @@
+{
+  "OpenPaymentMandate": {
+    "validators": [
+      {
+        "field": "constraints",
+        "function": "ap2.sdk.schema_validators.require_payment_reference",
+        "mode": "after"
+      }
+    ]
+  },
+  "OpenCheckoutMandate": {
+    "validators": [
+      {
+        "field": "constraints",
+        "function": "ap2.sdk.schema_validators.require_line_items",
+        "mode": "after"
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ androidx
 Applebot
 appname
 ASGI
+basemodel
 bazel
 Blackhawk
 Boku
@@ -22,6 +23,7 @@ CMSPI
 cmwallet
 cncf
 Cobo
+codegen
 Connor
 contentnegotiation
 credman
@@ -29,6 +31,7 @@ Crossmint
 cryptographical
 CYGPATTERN
 Dafiti
+datamodel
 disclosable
 Disclosable
 davecgh
@@ -47,6 +50,7 @@ emvco
 endlocal
 envoyproxy
 esac
+fakesig
 felixge
 Fiuu
 fontawesome
@@ -85,6 +89,7 @@ jvmargs
 Kaia
 keepattributes
 keepclassmembers
+keypair
 Klarna
 kotlin
 kotlinx
@@ -103,6 +108,7 @@ longrunning
 mastercard
 micropayments
 Mispick
+mkkey
 Momo
 Monee
 msys
@@ -118,6 +124,7 @@ okhttp
 opentelemetry
 otelgrpc
 otelhttp
+otherpisp
 Otherville
 OURCYGPATTERN
 Palo
@@ -127,11 +134,16 @@ Payoneer
 paypal
 Payplug
 pids
+pisp
+PISP
+pisps
+Pisps
 pmezard
 proguard
 Proguard
 prometheus
 protoc
+pyca
 pyflow
 pymdownx
 pypa
@@ -149,6 +161,9 @@ ropeproject
 RPCURL
 Rulebook
 screenreaders
+sdjwt
+SDJWT
+SECP
 setlocal
 sharedpref
 Shopcider

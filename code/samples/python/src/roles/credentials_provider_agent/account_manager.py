@@ -16,6 +16,11 @@
 
 Each 'account' contains a user's payment methods and shipping address.
 For demonstration purposes, several accounts are pre-populated with sample data.
+
+Tokens are issued with no payment mandate attached. A token is bound to a
+payment mandate only when the signed Payment Mandate for it is submitted
+through ``update_token`` with the exact token the caller was issued, so a
+verified mandate can never be attached to another request's token.
 """
 
 from typing import Any
@@ -135,6 +140,11 @@ def create_token(
 ) -> str | dict[str, Any]:
   """Creates and stores a token for an account.
 
+  The returned value identifies the stored token and must be presented back
+  with the signed Payment Mandate (see ``update_token``). It is an opaque token
+  string for card payment methods and the mock x402 PaymentPayload for x402
+  payment methods.
+
   Args:
     email_address: The email address of the account.
     payment_method_alias: The alias of the payment method.
@@ -146,12 +156,6 @@ def create_token(
       email_address, payment_method_alias
   )
   if payment_method and payment_method.get("brand") == "x402":
-    _token[f"x402_token_{len(_token)}"] = {
-        "email_address": email_address,
-        "payment_method_alias": payment_method_alias,
-        "payment_mandate_id": None,
-    }
-
     # Mock x402 PaymentPayload
     authorization_payload = {
         "from": payment_method["wallet_address"],
@@ -171,12 +175,21 @@ def create_token(
         signature=signature_hex, authorization=authorization
     )
 
-    return PaymentPayload(
+    token_payload = PaymentPayload(
         x402_version=1,
         scheme="exact",
         network=payment_method["network"],
         payload=exact_payload,
     ).model_dump()
+
+    _token[f"x402_token_{len(_token)}"] = {
+        "email_address": email_address,
+        "payment_method_alias": payment_method_alias,
+        "payment_mandate_id": None,
+        "payment_payload": token_payload,
+    }
+
+    return token_payload
 
   token = f"fake_payment_credential_token_{len(_token)}"
 
@@ -189,33 +202,53 @@ def create_token(
   return token
 
 
-def update_token(token: str, payment_mandate_id: str) -> None:
-  """Updates the token with the payment mandate id.
+def _find_token_id(token: str | dict[str, Any]) -> str:
+  """Resolves a value returned by ``create_token`` to its stored token id."""
+  if isinstance(token, str) and token in _token:
+    return token
+  for token_id, tok_data in _token.items():
+    payment_payload = tok_data.get("payment_payload")
+    if payment_payload is not None and payment_payload == token:
+      return token_id
+  raise ValueError(f"Token {token!r} not found")
+
+
+def update_token(token: str | dict[str, Any], payment_mandate_id: str) -> None:
+  """Binds an issued token to the payment mandate that authorizes it.
+
+  The caller must present the token it was issued by ``create_token`` so that
+  the payment mandate is bound to that token only. A token is bound to at most
+  one payment mandate, and a payment mandate authorizes at most one token.
 
   Args:
-    token: The token to update.
+    token: The token returned by ``create_token`` for the payment method the
+      user selected.
     payment_mandate_id: The payment mandate id to associate with the token.
+
+  Raises:
+    ValueError: If the token is unknown, is already bound to a different
+      payment mandate, or the payment mandate is already bound to another
+      token.
   """
-  if token not in _token:
-    raise ValueError(f"Token {token} not found")
-  if _token[token].get("payment_mandate_id"):
+  token_id = _find_token_id(token)
+  token_data = _token[token_id]
+  bound_mandate_id = token_data.get("payment_mandate_id")
+  if bound_mandate_id:
+    if bound_mandate_id != payment_mandate_id:
+      raise ValueError(
+          f"Token {token_id} is already bound to a different payment mandate"
+      )
     return
-  _token[token]["payment_mandate_id"] = payment_mandate_id
-
-
-def update_token_by_transaction_id(transaction_id: str) -> None:
-  """Binds the most recent unbound token to a transaction_id.
-
-  This is used in the SDK mandate flow.
-
-  Args:
-    transaction_id: The transaction ID to bind to the token.
-  """
-  for tok_data in reversed(list(_token.values())):
-    if not tok_data.get("payment_mandate_id"):
-      tok_data["payment_mandate_id"] = transaction_id
-      return
-  raise ValueError("No unbound token found to associate with transaction_id")
+  for other_token_id, other_data in _token.items():
+    if (
+        other_token_id != token_id
+        and other_data.get("payment_mandate_id") == payment_mandate_id
+    ):
+      raise ValueError(
+          f"Payment mandate {payment_mandate_id} is already bound to another"
+          " token"
+      )
+  token_data["payment_mandate_id"] = payment_mandate_id
 
 
 def get_credentials_by_transaction_id(

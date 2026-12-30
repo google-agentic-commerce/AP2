@@ -230,7 +230,10 @@ async def send_signed_mandates_to_credentials_provider(
   payment_mandate_sdjwt = tool_context.state.get("payment_mandate_sdjwt")
   if not payment_mandate_sdjwt:
     raise RuntimeError("No payment mandate SD-JWT in state.")
-  if not tool_context.state.get("payment_credential_token"):
+  payment_credential_token = tool_context.state.get("payment_credential_token")
+  if not payment_credential_token or not payment_credential_token.get(
+      "value"
+  ):
     raise RuntimeError(
         "Payment method not selected. Delegate to `payment_method_collector`"
         " to have the user pick an eligible payment method (which calls"
@@ -244,6 +247,9 @@ async def send_signed_mandates_to_credentials_provider(
       .set_context_id(tool_context.state["shopping_context_id"])
       .add_text("This is the signed payment mandate")
       .add_data(PAYMENT_MANDATE_SD_JWT_KEY, payment_mandate_sdjwt)
+      .add_data(
+          "payment_credential_token", payment_credential_token["value"]
+      )
       .add_data("risk_data", risk_data)
       .add_data("debug_mode", debug_mode)
       .build()

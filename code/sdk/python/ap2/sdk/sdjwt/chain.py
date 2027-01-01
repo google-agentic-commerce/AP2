@@ -19,6 +19,7 @@ from __future__ import annotations
 import binascii
 import json
 import logging
+import math
 import time
 
 from collections.abc import Callable
@@ -269,31 +270,46 @@ def _decode_disclosure_dict(
         return None
 
 
+def _numeric_date(
+    payload: dict[str, Any],
+    claim: str,
+    token_index: int,
+) -> int | float | None:
+    """Return a time claim as a NumericDate, rejecting malformed values.
+
+    Booleans are not NumericDates even though ``bool`` subclasses ``int``
+    (``True`` would otherwise read as epoch 1), and non-finite floats
+    would silently pass every comparison below.
+    """
+    value = payload.get(claim)
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+    ):
+        raise ValueError(
+            f"Token {token_index} has invalid '{claim}' claim type: "
+            f'{type(value)}'
+        )
+    return value
+
+
 def _check_time_claims(
     payloads: list[dict[str, Any]],
     token_index: int,
     now: int,
     clock_skew: int,
 ) -> None:
-    """Validate exp/iat on a list of effective payloads."""
+    """Validate exp/nbf/iat on a list of effective payloads."""
     for p in payloads:
-        exp = p.get('exp')
-        if exp is not None:
-            if not isinstance(exp, (int, float)):
-                raise ValueError(
-                    f"Token {token_index} has invalid 'exp' claim type: "
-                    f'{type(exp)}'
-                )
-            if now > exp + clock_skew:
-                raise ValueError(f'Token {token_index} expired at {exp}')
-        iat = p.get('iat')
-        if iat is not None:
-            if not isinstance(iat, (int, float)):
-                raise ValueError(
-                    f"Token {token_index} has invalid 'iat' claim type: "
-                    f'{type(iat)}'
-                )
-            if iat > now + clock_skew:
-                raise ValueError(
-                    f'Token {token_index} iat is in the future: {iat}'
-                )
+        exp = _numeric_date(p, 'exp', token_index)
+        if exp is not None and now > exp + clock_skew:
+            raise ValueError(f'Token {token_index} expired at {exp}')
+        nbf = _numeric_date(p, 'nbf', token_index)
+        if nbf is not None and now + clock_skew < nbf:
+            raise ValueError(f'Token {token_index} is not yet valid: nbf {nbf}')
+        iat = _numeric_date(p, 'iat', token_index)
+        if iat is not None and iat > now + clock_skew:
+            raise ValueError(f'Token {token_index} iat is in the future: {iat}')
